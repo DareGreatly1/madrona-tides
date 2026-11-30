@@ -304,6 +304,7 @@ def tide_card(tide: dict, cfg: dict, featured: bool = False) -> str:
     <div><dt>Pressure</dt><dd>{esc(fmt_in(tide.get('pressure_adjust_in')))}<span>{esc(fmt_num(tide.get('pressure_mb'), 1))} mb · {esc(tide.get('pressure_source'))}</span></dd></div>
     <div><dt>Westerly wind</dt><dd>{esc(fmt_in(tide.get('wind_adjust_in')))}<span>{wind_detail}</span></dd></div>
     <div><dt>Skagit River</dt><dd>{esc(fmt_in(tide.get('river_adjust_in')))}<span>{river_detail}</span></dd></div>
+    {'' if not cfg.get('surge_enabled') else f'<div><dt>Surge</dt><dd>{esc(fmt_signed_ft(tide.get("surge_ft")))}<span>{esc(tide.get("surge_source") or "")}</span></dd></div>'}
     <div><dt>Piling steps</dt><dd>{esc(steps_phrase(tide.get('steps_showing'), cfg))}</dd></div>
   </dl>
 </article>
@@ -695,6 +696,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
   <noscript><p class="fine">Reload this page to see a newer forecast.</p></noscript>
   <p class="lede">Astronomical tide plus rough allowances for air pressure, westerly wind, and the Skagit River. Potential flooding above 14 ft.</p>
   {f'<p class="fine" id="pressure-note">{esc(current.get("pressure_alert"))}</p>' if current.get("pressure_alert") else ""}
+  {f'<p class="fine" id="surge-note">{esc(current.get("surge_alert"))}</p>' if current.get("surge_alert") else ""}
 
   <section id="forecast">
     <h2>High tides</h2>
