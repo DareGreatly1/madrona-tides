@@ -25,6 +25,14 @@
       "distance_note": "Closest official station, about 11 miles from the beach."
     }
   },
+  "surge_enabled": true,
+  "surge": {
+    "stations": ["9447130", "9444900"],
+    "labels": {"9447130": "Seattle", "9444900": "Port Townsend"},
+    "ib_ft_per_mb": 0.0328,
+    "decay_hours": 24,
+    "lookback_hours": 3
+  },
   "pressure": {
     "reference_mb": 1013.21,
     "inches_per_mb": 0.3937

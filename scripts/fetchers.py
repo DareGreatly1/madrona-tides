@@ -581,3 +581,149 @@ def nearest_row(rows: list[dict], moment: datetime, max_hours: float = 2.0) -> d
     if abs((best["time"] - moment).total_seconds()) > max_hours * 3600:
         return None
     return best
+
+
+ETSS_URL = "https://slosh.nws.noaa.gov/etsurge2.0/fixed/php/getData.php"
+ETSS_MISSING = 9999
+
+
+def fetch_coops_series(
+    station: str,
+    product: str,
+    begin: datetime,
+    end: datetime,
+    datum: str | None = None,
+    units: str = "english",
+    interval: str | None = None,
+) -> dict[datetime, float]:
+    """CO-OPS time series in GMT. Empty when the request fails."""
+    params = {
+        "station": station,
+        "product": product,
+        "time_zone": "gmt",
+        "format": "json",
+        "units": units,
+        "begin_date": begin.astimezone(timezone.utc).strftime("%Y%m%d %H:%M"),
+        "end_date": end.astimezone(timezone.utc).strftime("%Y%m%d %H:%M"),
+    }
+    if datum:
+        params["datum"] = datum
+    if interval:
+        params["interval"] = interval
+    url = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?" + urllib.parse.urlencode(params)
+    try:
+        payload = get_json(url)
+    except FetchError:
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    rows = payload.get("data") or payload.get("predictions") or []
+    series: dict[datetime, float] = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("v") in (None, "") or not row.get("t"):
+            continue
+        moment = datetime.strptime(row["t"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+        series[moment] = float(row["v"])
+    return series
+
+
+def latest_hour_residual(observed: dict[datetime, float], predicted: dict[datetime, float]) -> dict | None:
+    """Mean of observed minus predicted over the latest hour of overlap."""
+    common = sorted(set(observed) & set(predicted))
+    if not common:
+        return None
+    end = common[-1]
+    hour = [moment for moment in common if (end - moment).total_seconds() <= 3600]
+    if not hour:
+        return None
+    residual = sum(observed[moment] - predicted[moment] for moment in hour) / len(hour)
+    return {"residual_ft": residual, "time": end, "samples": len(hour)}
+
+
+def mean_in_hour(series: dict[datetime, float], end: datetime) -> float | None:
+    hour = [series[moment] for moment in series if 0 <= (end - moment).total_seconds() <= 3600]
+    if not hour:
+        return None
+    return sum(hour) / len(hour)
+
+
+def fetch_live_residual(stations: list[str], now: datetime, lookback_hours: float = 3) -> dict | None:
+    """Non-tide residual at the first station that has a recent hour of data.
+
+    Seattle is first. Port Townsend is the fallback. Air pressure is the
+    CO-OPS millibar series at that same station when it has values.
+    """
+    end = now.astimezone(timezone.utc)
+    begin = end - timedelta(hours=lookback_hours)
+    for station in stations:
+        observed = fetch_coops_series(
+            station, "water_level", begin, end, datum="MLLW", units="english",
+        )
+        predicted = fetch_coops_series(
+            station, "predictions", begin, end, datum="MLLW", units="english", interval="6",
+        )
+        summary = latest_hour_residual(observed, predicted)
+        if summary is None:
+            continue
+        pressure = fetch_coops_series(station, "air_pressure", begin, end, units="metric")
+        summary["pressure_mb"] = mean_in_hour(pressure, summary["time"])
+        summary["station"] = station
+        return summary
+    return None
+
+
+def fetch_etss_surge(station_id: str) -> list[tuple[datetime, float]]:
+    """Hourly ETSS surge in feet. The model surge includes wind and pressure.
+
+    Missing values are encoded as 9999 and are dropped. An empty list means
+    the feed could not be read.
+    """
+    body = urllib.parse.urlencode({"st": station_id}).encode("utf-8")
+    request = urllib.request.Request(
+        ETSS_URL,
+        data=body,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ConnectionError, json.JSONDecodeError, OSError, ValueError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+    stamps = payload.get("ts") or []
+    surge = payload.get("ss") or []
+    series: list[tuple[datetime, float]] = []
+    for stamp, value in zip(stamps, surge):
+        try:
+            feet = float(value)
+        except (TypeError, ValueError):
+            continue
+        if feet >= ETSS_MISSING - 1:
+            continue
+        moment = datetime.strptime(str(stamp), "%Y%m%d%H%M").replace(tzinfo=timezone.utc)
+        series.append((moment, feet))
+    series.sort(key=lambda item: item[0])
+    return series
+
+
+def value_at(series: list[tuple[datetime, float]], moment: datetime, max_gap_hours: float = 3) -> float | None:
+    """Linear value between surrounding points. None when the gap is too wide."""
+    if not series:
+        return None
+    earlier = [item for item in series if item[0] <= moment]
+    later = [item for item in series if item[0] >= moment]
+    if earlier and later:
+        left = earlier[-1]
+        right = later[0]
+        span = (right[0] - left[0]).total_seconds()
+        if span == 0:
+            return left[1]
+        if span > max_gap_hours * 3600:
+            return None
+        weight = (moment - left[0]).total_seconds() / span
+        return left[1] + (right[1] - left[1]) * weight
+    nearest = min(series, key=lambda item: abs((item[0] - moment).total_seconds()))
+    if abs((nearest[0] - moment).total_seconds()) > max_gap_hours * 3600:
+        return None
+    return nearest[1]

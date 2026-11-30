@@ -92,8 +92,48 @@ def river_adjustment_inches(gauge_ft: float, cfg: dict) -> tuple[float, float]:
     return above, above * per_foot
 
 
-def predicted_actual_ft(tide_ft: float, pressure_in: float, wind_in: float, river_in: float) -> float:
-    return tide_ft + (pressure_in + wind_in + river_in) / 12.0
+def inverse_barometer_ft(pressure_mb: float, reference_mb: float = 1013.21, ft_per_mb: float = 0.0328) -> float:
+    """Feet of water from low pressure. Positive when pressure is below the reference."""
+    return (reference_mb - pressure_mb) * ft_per_mb
+
+
+def blend_surge(
+    when: datetime,
+    observed_time: datetime | None,
+    observed_non_ib_ft: float | None,
+    forecast_non_ib_ft: float | None,
+    decay_hours: float = 24,
+) -> float:
+    """Move from the measured non-IB surge to the forecast non-IB surge.
+
+    The change is linear over ``decay_hours`` after ``observed_time``.
+    A tide at or before that time keeps the measured surge. A tide
+    ``decay_hours`` later uses only the forecast. A missing piece is 0,
+    except when there is no measurement at all: then the forecast is
+    used for every hour.
+    """
+    forecast = 0.0 if forecast_non_ib_ft is None else forecast_non_ib_ft
+    if observed_non_ib_ft is None or observed_time is None:
+        return forecast
+    if decay_hours <= 0:
+        return forecast
+    elapsed_hours = (when - observed_time).total_seconds() / 3600.0
+    if elapsed_hours <= 0:
+        return observed_non_ib_ft
+    if elapsed_hours >= decay_hours:
+        return forecast
+    weight = elapsed_hours / decay_hours
+    return observed_non_ib_ft * (1.0 - weight) + forecast * weight
+
+
+def predicted_actual_ft(
+    tide_ft: float,
+    pressure_in: float,
+    wind_in: float,
+    river_in: float,
+    surge_ft: float = 0.0,
+) -> float:
+    return tide_ft + (pressure_in + wind_in + river_in) / 12.0 + surge_ft
 
 
 def feet_per_step(cfg: dict) -> float:
@@ -126,11 +166,12 @@ def apply_formula(
     wind_dir_deg: float,
     river_ft: float,
     cfg: dict,
+    surge_ft: float = 0.0,
 ) -> dict:
     pressure_in = pressure_adjustment_inches(pressure_mb, cfg)
     westerly, wind_in = wind_adjustment_inches(wind_mph, wind_dir_deg, cfg)
     above, river_in = river_adjustment_inches(river_ft, cfg)
-    actual = predicted_actual_ft(tide_ft, pressure_in, wind_in, river_in)
+    actual = predicted_actual_ft(tide_ft, pressure_in, wind_in, river_in, surge_ft)
     return {
         "predicted_tide_ft": tide_ft,
         "pressure_mb": pressure_mb,
@@ -143,6 +184,7 @@ def apply_formula(
         "river_ft": river_ft,
         "river_above_baseline_ft": above,
         "river_adjust_in": river_in,
+        "surge_ft": surge_ft,
         "predicted_actual_ft": actual,
         "steps_showing_est": steps_showing(actual, cfg),
         "likely_flood": actual >= cfg["flood"]["likely_flood_ft"],

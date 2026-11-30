@@ -44,6 +44,20 @@ The National Weather Service grid for the beach does not currently publish press
 
 KNUW (Ault Field / NAS Whidbey) is still the closest official station, about 11 miles from the beach. The historical backtest stays on the KNUW archive. The page labels this as forecast at Madrona Beach, observations from Ault Field.
 
+### Surge
+
+`surge_enabled` in `config.json` turns this term on. Set it to `false` and run the daily workflow again to remove it. Nothing else has to change.
+
+The term is extra water that is not already in the pressure adjustment. The pressure term stays as it is.
+
+The live part is the Seattle gauge [9447130](https://tidesandcurrents.noaa.gov/waterlevels.html?id=9447130) (Port Townsend 9444900 if Seattle has no recent hour). For the last three hours the build reads 6-minute observed water level and 6-minute tide predictions, datum MLLW, GMT, feet. The residual is the average of observed minus predicted over the latest hour of that window. The inverse barometer at the gauge is `(1013.21 - pressure mb) × 0.0328` feet, using that station's CO-OPS air pressure when it is there and the latest KNUW pressure otherwise. Non-IB surge is residual minus that inverse barometer.
+
+The forecast part is the [ETSS](https://slosh.nws.noaa.gov/etsurge2.0/) surge (`ss`) at the same station, in feet. ETSS surge is the model's wind-and-pressure rise, so each hour's inverse barometer, from the pressure already used for that tide, is subtracted. That leaves the non-IB part and does not replace the existing pressure term.
+
+From the time of the residual, the live non-IB surge fades in a straight line to the ETSS non-IB value over 24 hours. A high tide at or before the residual keeps the measured surge. Twenty-four hours later only the forecast remains. A straight line is used because the next day's high is about that far out, and it does not invent a second time scale. If the live residual is missing, the forecast is used on its own. If the forecast is missing, the live value fades to zero. If both are missing, the term is 0 and the page says so. A failed feed does not stop the build.
+
+On 30 Nov 2026 the published model, without surge, gave **13.16 ft** for the 10:27 AM PST high. Seattle's hour ending 18:30 UTC had a residual of 1.84 ft and a gauge pressure of 990.1 mb, so the inverse barometer was 0.76 ft and the non-IB surge was 1.08 ft. That high is inside the residual hour, so the blend does not yet move toward ETSS. Adding 1.08 ft gives **14.25 ft**.
+
 The Skagit height for a future high tide is the [National Water Prediction Service](https://api.water.noaa.gov/nwps/v1/gauges/MVEW1/stageflow) forecast for gauge `MVEW1` when the forecast covers that time. Otherwise the page uses the current USGS reading and says so.
 
 ### Flood flag
@@ -131,6 +145,8 @@ Open `site/index.html`.
 - [NWS forecast grid for Madrona Beach](https://api.weather.gov/points/48.221356,-122.533162) (279 Alder St, Camano Island, WA 98282)
 - [Ault Field (KNUW) observations](https://api.weather.gov/stations/KNUW/observations), about 11 miles from the beach, used for a high tide within two hours, as the held pressure when Open-Meteo is down, and for the historical backtest
 - [Open-Meteo](https://open-meteo.com/) sea-level pressure at the beach when the NWS grid has none
+- [NOAA Seattle 9447130](https://tidesandcurrents.noaa.gov/waterlevels.html?id=9447130) 6-minute water level, predictions, and air pressure for the live non-IB surge. Port Townsend 9444900 is the fallback.
+- [ETSS](https://slosh.nws.noaa.gov/etsurge2.0/) surge forecast for station 9447130 (the `ss` series). Its pressure part is removed before it is added.
 - [USGS 12200500](https://waterdata.usgs.gov/monitoring-location/12200500/), Skagit River near Mount Vernon
 - [NWS river forecast MVEW1](https://water.noaa.gov/gauges/mvew1)
 - Historical Ault Field wind and pressure for the backtest: Iowa Environmental Mesonet ASOS archive, station NUW

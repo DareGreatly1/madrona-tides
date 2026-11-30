@@ -46,6 +46,8 @@ CSV_FIELDS = [
     "river_source",
     "river_time",
     "river_adjust_in",
+    "surge_ft",
+    "surge_source",
     "predicted_actual_ft",
     "steps_showing_est",
     "likely_flood",
@@ -357,6 +359,97 @@ def observation_snapshot(props: dict | None, zone: ZoneInfo) -> dict:
     }
 
 
+def load_surge(cfg: dict, now: datetime, knuw_pressure_mb: float | None) -> dict:
+    """Live residual and ETSS forecast. A failed source is 0, not a failed build."""
+    if not cfg.get("surge_enabled"):
+        return {"enabled": False, "live": None, "forecast": [], "notes": []}
+    options = cfg.get("surge") or {}
+    stations = options.get("stations") or ["9447130", "9444900"]
+    labels = options.get("labels") or {}
+    notes: list[str] = []
+    live = None
+    try:
+        live = fetchers.fetch_live_residual(
+            stations, now, float(options.get("lookback_hours", 3)),
+        )
+    except Exception as exc:
+        notes.append(f"Live surge residual was unavailable ({exc}).")
+        live = None
+    if live is None:
+        notes.append("Live surge residual was unavailable, so that part is 0.")
+    elif live.get("pressure_mb") is None and knuw_pressure_mb is not None:
+        live["pressure_mb"] = knuw_pressure_mb
+        live["pressure_from"] = "KNUW"
+    elif live.get("pressure_mb") is None:
+        live["pressure_from"] = ""
+    else:
+        live["pressure_from"] = "CO-OPS"
+    preferred = live["station"] if live else stations[0]
+    order = [preferred] + [station for station in stations if station != preferred]
+    forecast: list = []
+    forecast_station = None
+    for station in order:
+        try:
+            forecast = fetchers.fetch_etss_surge(station)
+        except Exception:
+            forecast = []
+        if forecast:
+            forecast_station = station
+            break
+    if not forecast:
+        notes.append("The ETSS surge forecast was unavailable, so that part is 0.")
+    return {
+        "enabled": True,
+        "live": live,
+        "forecast": forecast,
+        "forecast_station": forecast_station,
+        "labels": labels,
+        "notes": notes,
+    }
+
+
+def surge_for_tide(when: datetime, pressure_mb: float | None, surge: dict, cfg: dict) -> tuple[float, str]:
+    if not surge.get("enabled"):
+        return 0.0, ""
+    options = cfg.get("surge") or {}
+    reference = float(cfg["pressure"]["reference_mb"])
+    per_mb = float(options.get("ib_ft_per_mb", 0.0328))
+    decay = float(options.get("decay_hours", 24))
+    labels = surge.get("labels") or {}
+    live = surge.get("live")
+    observed = None
+    observed_time = None
+    live_name = ""
+    if live:
+        gauge_pressure = live.get("pressure_mb")
+        if gauge_pressure is None:
+            gauge_pressure = pressure_mb
+        ib_live = 0.0 if gauge_pressure is None else model.inverse_barometer_ft(gauge_pressure, reference, per_mb)
+        observed = live["residual_ft"] - ib_live
+        observed_time = live["time"]
+        live_name = labels.get(live["station"], live["station"])
+    forecast_feet = fetchers.value_at(surge.get("forecast") or [], when)
+    forecast = None
+    if forecast_feet is not None and pressure_mb is not None:
+        forecast = forecast_feet - model.inverse_barometer_ft(pressure_mb, reference, per_mb)
+    elif forecast_feet is not None:
+        forecast = forecast_feet
+    feet = model.blend_surge(when, observed_time, observed, forecast, decay)
+    parts = []
+    if observed is not None:
+        parts.append(f"{live_name} non-IB {observed:+.2f} ft")
+    if forecast is not None:
+        parts.append(f"ETSS non-IB {forecast:+.2f} ft")
+    if not parts:
+        parts.append("no surge data, so this term is 0")
+    text = ", ".join(parts)
+    if observed is not None and observed_time is not None and decay > 0:
+        elapsed = (when - observed_time).total_seconds() / 3600.0
+        if 0 < elapsed < decay:
+            text += f", {elapsed:.0f}h of a {decay:.0f}h blend"
+    return feet, text
+
+
 def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
     warnings: list[str] = []
     # Window is the Pacific local date, including a run just after midnight.
@@ -457,6 +550,12 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
     if not river_forecast:
         river_note = "No MVEW1 forecast was available, so the river term uses the current USGS reading."
 
+    knuw_pressure_mb = None
+    if observations:
+        knuw_pressure_mb = max(observations, key=lambda item: item[0])[1]
+    surge = load_surge(cfg, now, knuw_pressure_mb)
+    surge_alert = " ".join(surge.get("notes") or [])
+
     tides = []
     used_current_river = False
     for row in predictions:
@@ -502,10 +601,13 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
             if when >= now:
                 used_current_river = True
 
+        surge_ft, surge_source = surge_for_tide(when, pressure_mb, surge, cfg)
         incomplete = pressure_mb is None or wind_mph is None or wind_dir is None or river_ft is None
         result = {}
         if not incomplete:
-            result = model.apply_formula(predicted, pressure_mb, wind_mph, wind_dir, river_ft, cfg)
+            result = model.apply_formula(
+                predicted, pressure_mb, wind_mph, wind_dir, river_ft, cfg, surge_ft=surge_ft,
+            )
         tides.append({
             "time": when,
             "passed": when < now,
@@ -525,6 +627,8 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
             "river_source": river_source,
             "river_time": river_time,
             "river_adjust_in": result.get("river_adjust_in"),
+            "surge_ft": None if not cfg.get("surge_enabled") else surge_ft,
+            "surge_source": "" if not cfg.get("surge_enabled") else surge_source,
             "predicted_actual_ft": result.get("predicted_actual_ft"),
             "steps_showing": result.get("steps_showing_est"),
             "likely_flood": bool(result.get("likely_flood")),
@@ -539,6 +643,7 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
         "grid": grid_code(wind_grid),
         "pressure_note": pressure_note,
         "pressure_alert": pressure_alert,
+        "surge_alert": surge_alert,
         "wind_note": wind_source if wind_source.endswith(".") else wind_source + ".",
         "river_note": river_note,
         "knuw": knuw,
@@ -563,6 +668,7 @@ def serializable_conditions(current: dict) -> dict:
         "grid": current.get("grid"),
         "pressure_note": current.get("pressure_note"),
         "pressure_alert": current.get("pressure_alert"),
+        "surge_alert": current.get("surge_alert"),
         "wind_note": current.get("wind_note"),
         "river_note": current.get("river_note"),
         "knuw": knuw,
@@ -590,6 +696,8 @@ def tide_record(tide: dict, generated: datetime, run_date: str, threshold: float
         "river_source": tide["river_source"],
         "river_time": "" if tide["river_time"] is None else tide["river_time"].isoformat(),
         "river_adjust_in": num(tide["river_adjust_in"]),
+        "surge_ft": num(tide.get("surge_ft")),
+        "surge_source": tide.get("surge_source") or "",
         "predicted_actual_ft": num(tide["predicted_actual_ft"]),
         "steps_showing_est": num(tide["steps_showing"]),
         "likely_flood": "yes" if tide["likely_flood"] else "no",
