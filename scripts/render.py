@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import html
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import model
@@ -155,11 +155,26 @@ def fmt_clock(moment: datetime) -> str:
     return f"{hour}:{moment.strftime('%M %p')}"
 
 
-def day_peaks(tides: list[dict]) -> list[dict]:
-    """One tide per Pacific calendar day: the highest predicted actual height."""
+def shown_high_time(tide: dict, lag_minutes: int = 0) -> datetime:
+    """Lagoon time when the page is shifted, otherwise the open-water time."""
+    if tide.get("lagoon_time") is not None:
+        return tide["lagoon_time"]
+    when = tide["time"]
+    minutes = int(lag_minutes or 0)
+    if minutes:
+        return when + timedelta(minutes=minutes)
+    return when
+
+
+def day_peaks(tides: list[dict], lag_minutes: int = 0) -> list[dict]:
+    """One tide per Pacific calendar day: the highest predicted actual height.
+
+    The day is the lagoon day when a lag is set, so a late open-water high
+    can fall on the next tile after the 85-minute shift.
+    """
     grouped: dict = {}
     for tide in tides:
-        when = as_pacific(tide["time"])
+        when = as_pacific(shown_high_time(tide, lag_minutes))
         grouped.setdefault(when.date(), []).append(tide)
     peaks = []
     for day in sorted(grouped):
@@ -184,8 +199,8 @@ def tide_band(actual: float | None, flood_ft: float) -> str:
     return "green"
 
 
-def day_row(tides: list[dict], flood_ft: float) -> str:
-    peaks = day_peaks(tides)
+def day_row(tides: list[dict], flood_ft: float, lag_minutes: int = 0) -> str:
+    peaks = day_peaks(tides, lag_minutes)
     if not peaks:
         return ""
     tiles = []
@@ -204,16 +219,26 @@ def day_row(tides: list[dict], flood_ft: float) -> str:
                 f"</article>"
             )
             continue
-        when = as_pacific(tide["time"])
+        when = as_pacific(shown_high_time(tide, lag_minutes))
+        open_water = as_pacific(tide["time"])
         actual = tide["predicted_actual_ft"]
         band = tide_band(actual, flood_ft)
         kind = "day-tile level-red flood" if band == "red" else f"day-tile level-{band}"
+        if int(lag_minutes or 0):
+            time_html = (
+                f'<time class="day-time" datetime="{esc(when.isoformat())}">Lagoon high {esc(fmt_clock(when))}</time>'
+                f'<p class="open-water">open water {esc(fmt_clock(open_water))}</p>'
+            )
+        else:
+            time_html = (
+                f'<time class="day-time" datetime="{esc(when.isoformat())}">{esc(fmt_clock(when))}</time>'
+            )
         tiles.append(
             f'<article class="{kind}" role="listitem">'
             f'<p class="day-name">{esc(weekday)}</p>'
             f'<p class="day-date">{esc(date_label)}</p>'
             f'<p class="day-height">{esc(fmt_ft(actual))}</p>'
-            f'<time class="day-time" datetime="{esc(when.isoformat())}">{esc(fmt_clock(when))}</time>'
+            f"{time_html}"
             f"</article>"
         )
     return (
@@ -292,9 +317,19 @@ def tide_card(tide: dict, cfg: dict, featured: bool = False) -> str:
     if tide.get("river_ft") is not None:
         river_detail = f"{tide['river_ft']:.2f} ft · {esc(tide.get('river_source'))}"
 
+    lag_minutes = int(cfg.get("lagoon_lag_minutes") or 0)
+    shown = shown_high_time(tide, lag_minutes)
+    if lag_minutes:
+        when_line = f"Lagoon high {fmt_when(shown)}"
+        open_line = f'<p class="fine open-water">open water {esc(fmt_clock(tide["time"]))}</p>'
+    else:
+        when_line = fmt_when(tide["time"])
+        open_line = ""
+
     return f"""
 <article class="{classes}">
-  <p class="when">{esc(fmt_when(tide['time']))}</p>
+  <p class="when">{esc(when_line)}</p>
+  {open_line}
   <p class="actual">{esc(fmt_ft(actual))}</p>
   <p class="actual-label">predicted actual height</p>
   {meter(actual, cfg['flood']['likely_flood_ft'])}
@@ -582,7 +617,8 @@ a {{ color: var(--water); }}
   border-color: #b42318;
 }}
 .day-name {{ margin: 0; font-weight: 600; }}
-.day-date, .day-time {{ margin: 0; color: var(--muted); font-size: 0.92rem; }}
+.day-date, .day-time, .open-water {{ margin: 0; color: var(--muted); font-size: 0.92rem; }}
+.open-water {{ font-size: 0.82rem; }}
 .day-height {{
   margin: 0.35rem 0 0.1rem;
   font-size: 1.45rem;
@@ -694,13 +730,13 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
   <p class="updated">Last updated <time id="last-updated" datetime="{esc(generated.isoformat())}">{esc(fmt_when(generated))}</time></p>
   <p class="fine" id="refresh-note">This page checks for the morning update every few minutes.</p>
   <noscript><p class="fine">Reload this page to see a newer forecast.</p></noscript>
-  <p class="lede">Astronomical tide plus rough allowances for air pressure, westerly wind, and the Skagit River. Potential flooding above 14 ft.</p>
+  <p class="lede">Astronomical tide plus rough allowances for air pressure, westerly wind, and the Skagit River. Potential flooding above 14 ft.{' Time Displayed is Lagoon High.' if int(cfg.get('lagoon_lag_minutes') or 0) else ''}</p>
   {f'<p class="fine" id="pressure-note">{esc(current.get("pressure_alert"))}</p>' if current.get("pressure_alert") else ""}
   {f'<p class="fine" id="surge-note">{esc(current.get("surge_alert"))}</p>' if current.get("surge_alert") else ""}
 
   <section id="forecast">
     <h2>High tides</h2>
-    {day_row(tides, flood_ft)}
+    {day_row(tides, flood_ft, int(cfg.get("lagoon_lag_minutes") or 0))}
     {''.join(cards) if cards else '<p>No high tides were returned.</p>'}
     <p class="fine">The mark on each bar is the {esc(fmt_ft(flood_ft, 1))} flood flag. The photographed floods were about {esc(fmt_ft(photo_ft, 1))}.</p>
   </section>

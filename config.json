@@ -3,6 +3,7 @@
   "location_detail": "Camano Island, Washington",
   "timezone": "America/Los_Angeles",
   "forecast_days": 5,
+  "lagoon_lag_minutes": 85,
   "repository": "DareGreatly1/madrona-tides",
   "tide": {
     "station_id": "9447929",

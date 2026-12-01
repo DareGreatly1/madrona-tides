@@ -44,6 +44,8 @@ The National Weather Service grid for the beach does not currently publish press
 
 KNUW (Ault Field / NAS Whidbey) is still the closest official station, about 11 miles from the beach. The historical backtest stays on the KNUW archive. The page labels this as forecast at Madrona Beach, observations from Ault Field.
 
+The times on the day tiles and the tide cards are the lagoon high, `lagoon_lag_minutes` after the open-water high (85 minutes). The open-water time stays on the page in smaller type, and in `high_tide_time`. Set `lagoon_lag_minutes` to `0` to show the open-water time again.
+
 ### Surge
 
 `surge_enabled` in `config.json` turns this term on. Set it to `false` and run the daily workflow again to remove it. Nothing else has to change.
