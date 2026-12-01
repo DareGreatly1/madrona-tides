@@ -31,6 +31,7 @@ CSV_FIELDS = [
     "run_generated_at",
     "run_date",
     "high_tide_time",
+    "lagoon_high_time",
     "predicted_tide_ft",
     "pressure_mb",
     "pressure_source",
@@ -608,9 +609,12 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
             result = model.apply_formula(
                 predicted, pressure_mb, wind_mph, wind_dir, river_ft, cfg, surge_ft=surge_ft,
             )
+        lag_minutes = int(cfg.get("lagoon_lag_minutes") or 0)
+        lagoon_when = when + timedelta(minutes=lag_minutes)
         tides.append({
             "time": when,
-            "passed": when < now,
+            "lagoon_time": lagoon_when,
+            "passed": lagoon_when < now,
             "incomplete": incomplete,
             "predicted_tide_ft": predicted,
             "pressure_mb": pressure_mb,
@@ -681,6 +685,7 @@ def tide_record(tide: dict, generated: datetime, run_date: str, threshold: float
         "run_generated_at": generated.isoformat(),
         "run_date": run_date,
         "high_tide_time": tide["time"].isoformat(),
+        "lagoon_high_time": (tide.get("lagoon_time") or tide["time"]).isoformat(),
         "predicted_tide_ft": num(tide["predicted_tide_ft"]),
         "pressure_mb": num(tide["pressure_mb"]),
         "pressure_source": tide["pressure_source"],

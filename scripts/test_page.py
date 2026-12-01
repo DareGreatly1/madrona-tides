@@ -65,7 +65,7 @@ class RefreshMarkupTests(unittest.TestCase):
         self.assertIn("stations/KNUW/observations/latest", self.page)
         self.assertNotIn("NWS forecast grid for KNUW", self.page)
         self.assertNotIn("Open-Meteo forecast at the KNUW coordinates", self.page)
-        self.assertIn("Potential flooding above 14 ft.", self.page)
+        self.assertIn("Potential flooding above 14 ft. Time Displayed is Lagoon High.", self.page)
         self.assertNotIn("A high tide is flagged at", self.page)
 
     def test_utc_observation_time_is_shown_in_pacific(self):
@@ -354,7 +354,8 @@ class DayRowTests(unittest.TestCase):
         self.assertIn(">Monday<", page)
         self.assertIn(">Nov 16<", page)
         self.assertIn(">11.69 ft<", page)
-        self.assertIn(">3:05 PM<", page)
+        self.assertIn("Lagoon high 4:30 PM", page)
+        self.assertIn("open water 3:05 PM", page)
         self.assertIn(">Tuesday<", page)
         self.assertIn(">Nov 17<", page)
         self.assertIn(">14.04 ft<", page)
@@ -374,6 +375,19 @@ class DayRowTests(unittest.TestCase):
         self.assertEqual(peaks[0]["date"].isoformat(), "2026-11-16")
         self.assertEqual(peaks[0]["tide"]["predicted_actual_ft"], 12.25)
         self.assertEqual(render.fmt_clock(late), "11:00 PM")
+
+    def test_lagoon_lag_shifts_the_clock_and_can_cross_midnight(self):
+        pacific = ZoneInfo("America/Los_Angeles")
+        open_water = datetime(2026, 11, 16, 23, 10, tzinfo=pacific)
+        self.assertEqual(render.fmt_clock(render.shown_high_time({"time": open_water}, 85)), "12:35 AM")
+        peaks = render.day_peaks([
+            {"time": datetime(2026, 11, 16, 15, 0, tzinfo=pacific), "predicted_actual_ft": 10.0},
+            {"time": open_water, "predicted_actual_ft": 12.0},
+        ], 85)
+        self.assertEqual([item["date"].isoformat() for item in peaks], ["2026-11-16", "2026-11-17"])
+        self.assertEqual(peaks[1]["tide"]["predicted_actual_ft"], 12.0)
+        example = datetime(2026, 11, 16, 11, 13, tzinfo=pacific)
+        self.assertEqual(render.fmt_clock(render.shown_high_time({"time": example}, 85)), "12:38 PM")
 
     def test_fourteen_feet_is_highlighted_and_just_under_is_not(self):
         pacific = ZoneInfo("America/Los_Angeles")
