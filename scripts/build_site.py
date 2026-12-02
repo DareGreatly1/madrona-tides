@@ -398,7 +398,10 @@ def load_surge(cfg: dict, now: datetime, knuw_pressure_mb: float | None) -> dict
             forecast_station = station
             break
     if not forecast:
-        notes.append("The ETSS surge forecast was unavailable, so that part is 0.")
+        if live is not None and cfg.get("surge_persist_without_etss"):
+            notes.append("The ETSS surge forecast was unavailable, so the current surge is being held steady.")
+        else:
+            notes.append("The ETSS surge forecast was unavailable, so that part is 0.")
     return {
         "enabled": True,
         "live": live,
@@ -435,6 +438,9 @@ def surge_for_tide(when: datetime, pressure_mb: float | None, surge: dict, cfg: 
         forecast = forecast_feet - model.inverse_barometer_ft(pressure_mb, reference, per_mb)
     elif forecast_feet is not None:
         forecast = forecast_feet
+    hold = bool(cfg.get("surge_persist_without_etss")) and forecast is None and observed is not None
+    if hold:
+        return observed, f"{live_name} non-IB {observed:+.2f} ft, held steady (no ETSS)"
     feet = model.blend_surge(when, observed_time, observed, forecast, decay)
     parts = []
     if observed is not None:
@@ -444,7 +450,7 @@ def surge_for_tide(when: datetime, pressure_mb: float | None, surge: dict, cfg: 
     if not parts:
         parts.append("no surge data, so this term is 0")
     text = ", ".join(parts)
-    if observed is not None and observed_time is not None and decay > 0:
+    if observed is not None and observed_time is not None and forecast is not None and decay > 0:
         elapsed = (when - observed_time).total_seconds() / 3600.0
         if 0 < elapsed < decay:
             text += f", {elapsed:.0f}h of a {decay:.0f}h blend"

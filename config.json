@@ -27,6 +27,7 @@
     }
   },
   "surge_enabled": true,
+  "surge_persist_without_etss": true,
   "surge": {
     "stations": ["9447130", "9444900"],
     "labels": {"9447130": "Seattle", "9444900": "Port Townsend"},

@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import build_site
 import fetchers
 import model
 
@@ -79,6 +80,91 @@ class ResidualTests(unittest.TestCase):
         self.assertEqual(summary["station"], "9444900")
         self.assertAlmostEqual(summary["residual_ft"], 2.1)
         self.assertAlmostEqual(summary["pressure_mb"], 1000.0)
+
+    def test_missing_etss_holds_the_live_surge_when_persistence_is_on(self):
+        start = datetime(2026, 11, 30, 18, 30, tzinfo=UTC)
+        later = start + timedelta(hours=18)
+        cfg = {
+            "surge_persist_without_etss": True,
+            "pressure": {"reference_mb": 1013.21},
+            "surge": {"ib_ft_per_mb": 0.0328, "decay_hours": 24, "labels": {"9447130": "Seattle"}},
+        }
+        surge = {
+            "enabled": True,
+            "live": {"residual_ft": 1.842, "time": start, "pressure_mb": 990.13, "station": "9447130"},
+            "forecast": [],
+            "labels": cfg["surge"]["labels"],
+        }
+        feet, source = build_site.surge_for_tide(later, 991.0, surge, cfg)
+        non_ib = 1.842 - model.inverse_barometer_ft(990.13)
+        self.assertAlmostEqual(feet, non_ib, places=3)
+        self.assertIn("held steady", source)
+        cfg["surge_persist_without_etss"] = False
+        faded, _ = build_site.surge_for_tide(later, 991.0, surge, cfg)
+        self.assertAlmostEqual(faded, non_ib * (6 / 24), places=3)
+
+    def test_available_etss_still_fades_over_24_hours(self):
+        start = datetime(2026, 11, 30, 18, 0, tzinfo=UTC)
+        halfway = start + timedelta(hours=12)
+        cfg = {
+            "surge_persist_without_etss": True,
+            "pressure": {"reference_mb": 1013.21},
+            "surge": {"ib_ft_per_mb": 0.0328, "decay_hours": 24, "labels": {"9447130": "Seattle"}},
+        }
+        # ETSS ss of 1.208 ft minus IB at 1000 mb (0.433 ft) is 0.775 ft non-IB.
+        surge = {
+            "enabled": True,
+            "live": {"residual_ft": 1.842, "time": start, "pressure_mb": 990.13, "station": "9447130"},
+            "forecast": [(halfway, 1.208)],
+            "labels": cfg["surge"]["labels"],
+        }
+        non_ib = 1.842 - model.inverse_barometer_ft(990.13)
+        forecast_non_ib = 1.208 - model.inverse_barometer_ft(1000.0)
+        feet, source = build_site.surge_for_tide(halfway, 1000.0, surge, cfg)
+        self.assertAlmostEqual(feet, (non_ib + forecast_non_ib) / 2, places=3)
+        self.assertIn("12h of a 24h blend", source)
+        self.assertNotIn("held steady", source)
+
+    def test_missing_live_residual_stays_zero_even_when_persistence_is_on(self):
+        cfg = {
+            "surge_persist_without_etss": True,
+            "pressure": {"reference_mb": 1013.21},
+            "surge": {"decay_hours": 24},
+        }
+        surge = {"enabled": True, "live": None, "forecast": [], "labels": {}}
+        feet, source = build_site.surge_for_tide(
+            datetime(2026, 11, 30, 20, 0, tzinfo=UTC), 1010.0, surge, cfg,
+        )
+        self.assertEqual(feet, 0.0)
+        self.assertIn("no surge data", source)
+
+    def test_page_note_says_the_surge_is_held_steady_without_etss(self):
+        original_live = fetchers.fetch_live_residual
+        original_etss = fetchers.fetch_etss_surge
+        now = datetime(2026, 12, 2, 12, tzinfo=UTC)
+
+        def live(stations, moment, lookback):
+            return {"residual_ft": 1.5, "time": moment, "pressure_mb": 1000.0, "station": "9447130"}
+
+        def etss(station):
+            return []
+
+        fetchers.fetch_live_residual = live
+        fetchers.fetch_etss_surge = etss
+        try:
+            cfg = {
+                "surge_enabled": True,
+                "surge_persist_without_etss": True,
+                "surge": {"stations": ["9447130"], "labels": {"9447130": "Seattle"}},
+            }
+            held = build_site.load_surge(cfg, now, None)
+            cfg["surge_persist_without_etss"] = False
+            faded = build_site.load_surge(cfg, now, None)
+        finally:
+            fetchers.fetch_live_residual = original_live
+            fetchers.fetch_etss_surge = original_etss
+        self.assertIn("current surge is being held steady", " ".join(held["notes"]))
+        self.assertIn("that part is 0", " ".join(faded["notes"]))
 
     def test_nov30_high_would_have_been_about_14_point_25(self):
         # Published model without surge: 13.1649 ft at 10:27 AM PST.
