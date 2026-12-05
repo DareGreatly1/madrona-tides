@@ -66,6 +66,11 @@ class RefreshMarkupTests(unittest.TestCase):
         self.assertNotIn("NWS forecast grid for KNUW", self.page)
         self.assertNotIn("Open-Meteo forecast at the KNUW coordinates", self.page)
         self.assertIn("Potential flooding above 14 ft. Time Displayed is Lagoon High.", self.page)
+        self.assertIn(
+            'href="https://ronstrandin.blogspot.com/2023/03/recent-flooding-in-lagoon-at-madrona.html" target="_blank"',
+            self.page,
+        )
+        self.assertIn("Background: Madrona Beach Storm Surge Flooding (blog)", self.page)
         self.assertNotIn("A high tide is flagged at", self.page)
 
     def test_utc_observation_time_is_shown_in_pacific(self):
