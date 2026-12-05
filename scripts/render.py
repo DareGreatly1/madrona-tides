@@ -731,6 +731,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
   <p class="fine" id="refresh-note">This page checks for the morning update every few minutes.</p>
   <noscript><p class="fine">Reload this page to see a newer forecast.</p></noscript>
   <p class="lede">Astronomical tide plus rough allowances for air pressure, westerly wind, and the Skagit River. Potential flooding above 14 ft.{' Time Displayed is Lagoon High.' if int(cfg.get('lagoon_lag_minutes') or 0) else ''}</p>
+  <p class="lede"><a href="https://ronstrandin.blogspot.com/2023/03/recent-flooding-in-lagoon-at-madrona.html" target="_blank" rel="noopener noreferrer">Background: Madrona Beach Storm Surge Flooding (blog)</a></p>
   {f'<p class="fine" id="pressure-note">{esc(current.get("pressure_alert"))}</p>' if current.get("pressure_alert") else ""}
   {f'<p class="fine" id="surge-note">{esc(current.get("surge_alert"))}</p>' if current.get("surge_alert") else ""}
 
