@@ -641,6 +641,7 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
             "surge_source": "" if not cfg.get("surge_enabled") else surge_source,
             "predicted_actual_ft": result.get("predicted_actual_ft"),
             "steps_showing": result.get("steps_showing_est"),
+            "inches_below_berm": result.get("inches_below_berm"),
             "likely_flood": bool(result.get("likely_flood")),
         })
 
@@ -711,6 +712,7 @@ def tide_record(tide: dict, generated: datetime, run_date: str, threshold: float
         "surge_source": tide.get("surge_source") or "",
         "predicted_actual_ft": num(tide["predicted_actual_ft"]),
         "steps_showing_est": num(tide["steps_showing"]),
+        "inches_below_berm": num(tide.get("inches_below_berm")),
         "likely_flood": "yes" if tide["likely_flood"] else "no",
         "flood_threshold_ft": num(threshold, 2),
         "incomplete": "yes" if tide["incomplete"] else "no",

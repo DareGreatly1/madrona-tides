@@ -425,5 +425,59 @@ class DayRowTests(unittest.TestCase):
         self.assertIn("border-color: #b42318", page)
 
 
+class BermDisplayTests(unittest.TestCase):
+    def tide(self, when, actual, inches=None):
+        row = {
+            "time": when,
+            "predicted_actual_ft": actual,
+            "predicted_tide_ft": 10.0,
+            "passed": False,
+        }
+        if inches is not None:
+            row["inches_below_berm"] = inches
+        return row
+
+    def page(self, tides):
+        return render.render_page({
+            "config": model.load_config(),
+            "generated_at": datetime(2026, 12, 26, 8, 0, tzinfo=ZoneInfo("America/Los_Angeles")),
+            "station_name": "Coupeville",
+            "tides": tides,
+            "current": {},
+            "warnings": [],
+            "observations": [],
+            "history": [],
+            "backtest": None,
+        })
+
+    def test_high_tide_card_shows_inches_below_the_berm(self):
+        pacific = ZoneInfo("America/Los_Angeles")
+        page = self.page([
+            self.tide(datetime(2026, 12, 26, 7, 37, tzinfo=pacific), 14.58, inches=11.64),
+        ])
+        self.assertIn("12 in below berm", page)
+        self.assertIn('<meta name="berm-crest-ft" content="15.55">', page)
+        self.assertIn("15.55 ft MLLW", page)
+        self.assertIn('class="day-tile level-red flood"', page)
+
+    def test_missing_json_field_is_computed_from_the_predicted_high(self):
+        pacific = ZoneInfo("America/Los_Angeles")
+        tide = self.tide(datetime(2026, 12, 26, 7, 37, tzinfo=pacific), 14.58)
+        self.assertNotIn("inches_below_berm", tide)
+        page = self.page([tide])
+        self.assertIn("12 in below berm", page)
+        self.assertIn("predicted_actual_ft", page)
+        self.assertIn("inchesFromHeight", page)
+
+    def test_water_at_or_above_the_berm_is_labeled_clearly(self):
+        pacific = ZoneInfo("America/Los_Angeles")
+        page = self.page([
+            self.tide(datetime(2026, 12, 26, 7, 37, tzinfo=pacific), 15.55),
+            self.tide(datetime(2026, 12, 26, 17, 44, tzinfo=pacific), 15.80),
+        ])
+        self.assertIn("0 in below berm (at berm)", page)
+        self.assertIn("3 in above berm", page)
+
+
 if __name__ == "__main__":
     unittest.main()

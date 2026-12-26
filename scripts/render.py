@@ -94,6 +94,109 @@ REFRESH_SCRIPT = """
 </script>
 """
 
+# If a published page is missing the berm line, fill it from the
+# configured crest and the predicted actual height. A latest.json
+# without inches_below_berm still works: the height is enough.
+BERM_SCRIPT = """
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="berm-crest-ft"]');
+  var crest = meta ? Number(meta.getAttribute("content")) : NaN;
+
+  function nearestInch(inches) {
+    return inches >= 0 ? Math.floor(inches + 0.5) : -Math.floor(-inches + 0.5);
+  }
+
+  function phrase(inches) {
+    var rounded = nearestInch(inches);
+    if (rounded > 0) return rounded + " in below berm";
+    if (rounded < 0) return Math.abs(rounded) + " in above berm";
+    return "0 in below berm (at berm)";
+  }
+
+  function inchesFromHeight(actual) {
+    if (!isFinite(crest) || !isFinite(actual)) return null;
+    return (crest - actual) * 12;
+  }
+
+  function storedInches(tide) {
+    if (!tide) return null;
+    if (tide.inches_below_berm !== undefined && tide.inches_below_berm !== null && tide.inches_below_berm !== "") {
+      var stored = Number(tide.inches_below_berm);
+      return isFinite(stored) ? stored : null;
+    }
+    if (tide.predicted_actual_ft === undefined || tide.predicted_actual_ft === null || tide.predicted_actual_ft === "") {
+      return null;
+    }
+    return inchesFromHeight(Number(tide.predicted_actual_ft));
+  }
+
+  function fillCard(card, inches) {
+    if (inches === null || !isFinite(inches) || card.querySelector(".berm")) return;
+    var label = card.querySelector(".actual-label");
+    if (!label) return;
+    var line = document.createElement("p");
+    line.className = "berm";
+    line.textContent = phrase(inches);
+    label.parentNode.insertBefore(line, label.nextSibling);
+    var rows = card.querySelectorAll("dl div");
+    var last = rows.length ? rows[rows.length - 1] : null;
+    var lastLabel = last && last.querySelector("dt") ? last.querySelector("dt").textContent : "";
+    if (lastLabel === "Piling steps") {
+      var row = document.createElement("div");
+      var term = document.createElement("dt");
+      var detail = document.createElement("dd");
+      term.textContent = "Berm";
+      detail.textContent = phrase(inches);
+      row.appendChild(term);
+      row.appendChild(detail);
+      last.parentNode.appendChild(row);
+    }
+  }
+
+  function fillTilesFromHeights() {
+    document.querySelectorAll(".day-tile").forEach(function (tile) {
+      if (tile.querySelector(".day-berm")) return;
+      var height = tile.querySelector(".day-height");
+      var actual = height ? parseFloat(height.textContent) : NaN;
+      var inches = inchesFromHeight(actual);
+      if (inches === null) return;
+      var line = document.createElement("p");
+      line.className = "day-berm";
+      line.textContent = phrase(inches);
+      height.parentNode.insertBefore(line, height.nextSibling);
+    });
+  }
+
+  function fillCardsFromHeights() {
+    document.querySelectorAll("article.tide").forEach(function (card) {
+      var actualEl = card.querySelector(".actual");
+      var actual = actualEl ? parseFloat(actualEl.textContent) : NaN;
+      fillCard(card, inchesFromHeight(actual));
+    });
+  }
+
+  function fillFromLatest(payload) {
+    var tides = (payload && payload.tides) || [];
+    var cards = document.querySelectorAll("article.tide");
+    for (var i = 0; i < cards.length && i < tides.length; i++) {
+      fillCard(cards[i], storedInches(tides[i]));
+    }
+  }
+
+  fillTilesFromHeights();
+  fillCardsFromHeights();
+  fetch("latest.json?t=" + Date.now(), {
+    cache: "no-store",
+    headers: { "Accept": "application/json" }
+  }).then(function (response) {
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  }).then(fillFromLatest).catch(function () {});
+})();
+</script>
+"""
+
 
 def version_payload(generated_at: datetime, run_date: str) -> dict:
     """Tiny file the open page polls. Keep it separate from latest.json."""
@@ -199,7 +302,25 @@ def tide_band(actual: float | None, flood_ft: float) -> str:
     return "green"
 
 
-def day_row(tides: list[dict], flood_ft: float, lag_minutes: int = 0) -> str:
+def tide_berm_inches(tide: dict, cfg: dict) -> float | None:
+    """Use the stored inches when present; otherwise compute from the high."""
+    stored = tide.get("inches_below_berm")
+    if stored is not None and stored != "":
+        return float(stored)
+    actual = tide.get("predicted_actual_ft")
+    if actual is None or actual == "":
+        return None
+    return model.inches_below_berm(float(actual), cfg)
+
+
+def berm_line(tide: dict, cfg: dict, css_class: str = "berm") -> str:
+    inches = tide_berm_inches(tide, cfg)
+    if inches is None:
+        return ""
+    return f'<p class="{css_class}">{esc(model.berm_phrase(inches))}</p>'
+
+
+def day_row(tides: list[dict], flood_ft: float, lag_minutes: int = 0, cfg: dict | None = None) -> str:
     peaks = day_peaks(tides, lag_minutes)
     if not peaks:
         return ""
@@ -238,6 +359,7 @@ def day_row(tides: list[dict], flood_ft: float, lag_minutes: int = 0) -> str:
             f'<p class="day-name">{esc(weekday)}</p>'
             f'<p class="day-date">{esc(date_label)}</p>'
             f'<p class="day-height">{esc(fmt_ft(actual))}</p>'
+            f"{'' if cfg is None else berm_line(tide, cfg, 'day-berm')}"
             f"{time_html}"
             f"</article>"
         )
@@ -332,6 +454,7 @@ def tide_card(tide: dict, cfg: dict, featured: bool = False) -> str:
   {open_line}
   <p class="actual">{esc(fmt_ft(actual))}</p>
   <p class="actual-label">predicted actual height</p>
+  {berm_line(tide, cfg)}
   {meter(actual, cfg['flood']['likely_flood_ft'])}
   {status}
   <dl>
@@ -341,6 +464,7 @@ def tide_card(tide: dict, cfg: dict, featured: bool = False) -> str:
     <div><dt>Skagit River</dt><dd>{esc(fmt_in(tide.get('river_adjust_in')))}<span>{river_detail}</span></dd></div>
     {'' if not cfg.get('surge_enabled') else f'<div><dt>Surge</dt><dd>{esc(fmt_signed_ft(tide.get("surge_ft")))}<span>{esc(tide.get("surge_source") or "")}</span></dd></div>'}
     <div><dt>Piling steps</dt><dd>{esc(steps_phrase(tide.get('steps_showing'), cfg))}</dd></div>
+    <div><dt>Berm</dt><dd>{esc(model.berm_phrase(tide_berm_inches(tide, cfg)))}</dd></div>
   </dl>
 </article>
 """
@@ -543,6 +667,7 @@ def render_page(context: dict) -> str:
 <title>Madrona Beach high tide</title>
 <meta name="description" content="A rough daily estimate of the actual high tide at Madrona Beach, Camano Island, Washington.">
 <meta name="forecast-generated-at" content="{esc(generated.isoformat())}">
+<meta name="berm-crest-ft" content="{esc('' if model.berm_crest_ft(cfg) is None else model.berm_crest_ft(cfg))}">
 <style>
 :root {{
   --bg: #f3f0e8;
@@ -625,6 +750,13 @@ a {{ color: var(--water); }}
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }}
+.day-berm {{
+  margin: 0.1rem 0 0.15rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}}
 .card {{
   background: var(--card);
   border: 1px solid var(--line);
@@ -644,7 +776,12 @@ a {{ color: var(--water); }}
   font-variant-numeric: tabular-nums;
 }}
 .featured .actual {{ font-size: 3.4rem; }}
-.actual-label {{ margin: 0.2rem 0 0.6rem; color: var(--muted); }}
+.actual-label {{ margin: 0.2rem 0 0.15rem; color: var(--muted); }}
+.berm {{
+  margin: 0.1rem 0 0.55rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}}
 .status {{ font-weight: 600; }}
 .status.quiet {{ color: var(--muted); font-weight: 500; }}
 .status.flood-label {{ color: var(--flood); }}
@@ -713,7 +850,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
 @media (max-width: 36rem) {{
   dl div {{ grid-template-columns: 1fr; gap: 0.1rem; }}
   .actual, .featured .actual {{ font-size: 2.5rem; }}
-  .day-tile {{ flex-basis: 7.6rem; }}
+  .day-tile {{ flex-basis: 8.4rem; }}
 }}
 </style>
 </head>
@@ -737,9 +874,10 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
 
   <section id="forecast">
     <h2>High tides</h2>
-    {day_row(tides, flood_ft, int(cfg.get("lagoon_lag_minutes") or 0))}
+    {day_row(tides, flood_ft, int(cfg.get("lagoon_lag_minutes") or 0), cfg)}
     {''.join(cards) if cards else '<p>No high tides were returned.</p>'}
     <p class="fine">The mark on each bar is the {esc(fmt_ft(flood_ft, 1))} flood flag. The photographed floods were about {esc(fmt_ft(photo_ft, 1))}.</p>
+    {'' if model.berm_crest_ft(cfg) is None else f'<p class="fine">Inches below the berm use a crest of {esc(fmt_ft(model.berm_crest_ft(cfg)))} MLLW.</p>'}
   </section>
 
   <section id="now">
@@ -794,6 +932,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
   </footer>
 </main>
 {REFRESH_SCRIPT}
+{BERM_SCRIPT}
 </body>
 </html>
 """

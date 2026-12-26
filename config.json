@@ -55,6 +55,9 @@
     "feet_at_lowest_step": 10.0,
     "inches_between_steps": 12.0
   },
+  "berm": {
+    "crest_ft": 15.55
+  },
   "flood": {
     "likely_flood_ft": 14.0,
     "photographed_flood_ft": 15.0,

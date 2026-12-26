@@ -159,6 +159,45 @@ def height_from_steps(steps: float, cfg: dict) -> float:
     return lowest + (count - steps) * feet_per_step(cfg)
 
 
+def berm_crest_ft(cfg: dict) -> float | None:
+    """Configured beachfront berm crest, in feet MLLW."""
+    berm = cfg.get("berm") or {}
+    crest = berm.get("crest_ft")
+    if crest is None or crest == "":
+        return None
+    return float(crest)
+
+
+def inches_below_berm(height_ft: float | None, cfg: dict) -> float | None:
+    """Inches from the predicted high to the berm crest.
+
+    Positive means the water is still below the crest. Zero is at the
+    crest. Negative means the predicted high is above the crest.
+    """
+    crest = berm_crest_ft(cfg)
+    if height_ft is None or crest is None:
+        return None
+    return (crest - float(height_ft)) * 12.0
+
+
+def nearest_inch(inches: float) -> int:
+    """Round half away from zero so 11.5 in becomes 12 in."""
+    if inches >= 0:
+        return int(inches + 0.5)
+    return -int(-inches + 0.5)
+
+
+def berm_phrase(inches: float | None) -> str:
+    if inches is None:
+        return "—"
+    rounded = nearest_inch(inches)
+    if rounded > 0:
+        return f"{rounded} in below berm"
+    if rounded < 0:
+        return f"{abs(rounded)} in above berm"
+    return "0 in below berm (at berm)"
+
+
 def apply_formula(
     tide_ft: float,
     pressure_mb: float,
@@ -187,5 +226,6 @@ def apply_formula(
         "surge_ft": surge_ft,
         "predicted_actual_ft": actual,
         "steps_showing_est": steps_showing(actual, cfg),
+        "inches_below_berm": inches_below_berm(actual, cfg),
         "likely_flood": actual >= cfg["flood"]["likely_flood_ft"],
     }

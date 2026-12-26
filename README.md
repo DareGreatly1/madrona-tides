@@ -68,6 +68,10 @@ Both photographed floods (15 Nov 2021, 3:02 PM, and 27 Dec 2022, 8:45 AM) left *
 
 `likely_flood_ft` in `config.json` is **14.0 ft**: one foot below those photos, because the water was already over the berm and the formula only roughly fits. The flag is a highlight on this page, not a warning from any agency.
 
+### Berm
+
+`berm.crest_ft` in `config.json` is the beachfront berm crest, **15.55 ft MLLW**. On 26 Dec 2026 at the 7:37 AM Coupeville high, the owner measured the crest 12 inches above the open water. Live Seattle and Port Townsend gauges put that open water near 14.5–14.6 ft MLLW, so the crest is stored as the midpoint 15.55 ft. Each high-tide card shows `(crest − predicted actual height) × 12` inches. Change `crest_ft` and run the daily workflow again if the berm is re-measured.
+
 ## Record a piling reading
 
 Edit [`observations.csv`](observations.csv). One row per photo:
