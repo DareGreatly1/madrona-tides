@@ -65,6 +65,19 @@ class FormulaTests(unittest.TestCase):
         self.assertAlmostEqual(model.height_from_steps(5, self.cfg), 15)
         self.assertAlmostEqual(model.height_from_steps(9, self.cfg), 11)
 
+    def test_berm_crest_is_configurable(self):
+        self.assertAlmostEqual(model.berm_crest_ft(self.cfg), 15.55)
+
+    def test_inches_below_berm_uses_the_predicted_high(self):
+        # 15.55 ft crest minus the 14.58 ft Dec 26 estimate is about 12 in.
+        inches = model.inches_below_berm(14.58, self.cfg)
+        self.assertAlmostEqual(inches, 11.64, places=2)
+        self.assertEqual(model.berm_phrase(inches), "12 in below berm")
+        self.assertEqual(model.berm_phrase(model.inches_below_berm(15.55, self.cfg)), "0 in below berm (at berm)")
+        self.assertEqual(model.berm_phrase(model.inches_below_berm(15.80, self.cfg)), "3 in above berm")
+        result = model.apply_formula(11.50, 997.63, 48, 270, 33.93, self.cfg)
+        self.assertAlmostEqual(result["inches_below_berm"], (15.55 - result["predicted_actual_ft"]) * 12.0)
+
     def test_november_owner_inputs_land_on_the_observed_height(self):
         result = model.apply_formula(11.50, 997.63, 48, 270, 33.93, self.cfg)
         self.assertAlmostEqual(result["predicted_actual_ft"], 15.00, delta=0.02)

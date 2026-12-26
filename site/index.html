@@ -6,6 +6,7 @@
 <title>Madrona Beach high tide</title>
 <meta name="description" content="A rough daily estimate of the actual high tide at Madrona Beach, Camano Island, Washington.">
 <meta name="forecast-generated-at" content="2026-12-26T00:15:25.062000-08:00">
+<meta name="berm-crest-ft" content="15.55">
 <style>
 :root {
   --bg: #f3f0e8;
@@ -88,6 +89,13 @@ a { color: var(--water); }
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+.day-berm {
+  margin: 0.1rem 0 0.15rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -107,7 +115,12 @@ a { color: var(--water); }
   font-variant-numeric: tabular-nums;
 }
 .featured .actual { font-size: 3.4rem; }
-.actual-label { margin: 0.2rem 0 0.6rem; color: var(--muted); }
+.actual-label { margin: 0.2rem 0 0.15rem; color: var(--muted); }
+.berm {
+  margin: 0.1rem 0 0.55rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .status { font-weight: 600; }
 .status.quiet { color: var(--muted); font-weight: 500; }
 .status.flood-label { color: var(--flood); }
@@ -176,7 +189,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 @media (max-width: 36rem) {
   dl div { grid-template-columns: 1fr; gap: 0.1rem; }
   .actual, .featured .actual { font-size: 2.5rem; }
-  .day-tile { flex-basis: 7.6rem; }
+  .day-tile { flex-basis: 8.4rem; }
 }
 </style>
 </head>
@@ -200,13 +213,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 
   <section id="forecast">
     <h2>High tides</h2>
-    <div class="day-row" role="list" aria-label="Highest predicted tide each day"><article class="day-tile level-red flood" role="listitem"><p class="day-name">Saturday</p><p class="day-date">Dec 26</p><p class="day-height">14.58 ft</p><time class="day-time" datetime="2026-12-26T09:02:00-08:00">Lagoon high 9:02 AM</time><p class="open-water">open water 7:37 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Sunday</p><p class="day-date">Dec 27</p><p class="day-height">14.50 ft</p><time class="day-time" datetime="2026-12-27T09:42:00-08:00">Lagoon high 9:42 AM</time><p class="open-water">open water 8:17 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Monday</p><p class="day-date">Dec 28</p><p class="day-height">14.44 ft</p><time class="day-time" datetime="2026-12-28T10:22:00-08:00">Lagoon high 10:22 AM</time><p class="open-water">open water 8:57 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Tuesday</p><p class="day-date">Dec 29</p><p class="day-height">14.68 ft</p><time class="day-time" datetime="2026-12-29T11:00:00-08:00">Lagoon high 11:00 AM</time><p class="open-water">open water 9:35 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Wednesday</p><p class="day-date">Dec 30</p><p class="day-height">14.11 ft</p><time class="day-time" datetime="2026-12-30T11:38:00-08:00">Lagoon high 11:38 AM</time><p class="open-water">open water 10:13 AM</p></article><article class="day-tile level-green" role="listitem"><p class="day-name">Thursday</p><p class="day-date">Dec 31</p><p class="day-height">13.46 ft</p><time class="day-time" datetime="2026-12-31T12:17:00-08:00">Lagoon high 12:17 PM</time><p class="open-water">open water 10:52 AM</p></article></div>
+    <div class="day-row" role="list" aria-label="Highest predicted tide each day"><article class="day-tile level-red flood" role="listitem"><p class="day-name">Saturday</p><p class="day-date">Dec 26</p><p class="day-height">14.58 ft</p><p class="day-berm">12 in below berm</p><time class="day-time" datetime="2026-12-26T09:02:00-08:00">Lagoon high 9:02 AM</time><p class="open-water">open water 7:37 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Sunday</p><p class="day-date">Dec 27</p><p class="day-height">14.50 ft</p><p class="day-berm">13 in below berm</p><time class="day-time" datetime="2026-12-27T09:42:00-08:00">Lagoon high 9:42 AM</time><p class="open-water">open water 8:17 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Monday</p><p class="day-date">Dec 28</p><p class="day-height">14.44 ft</p><p class="day-berm">13 in below berm</p><time class="day-time" datetime="2026-12-28T10:22:00-08:00">Lagoon high 10:22 AM</time><p class="open-water">open water 8:57 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Tuesday</p><p class="day-date">Dec 29</p><p class="day-height">14.68 ft</p><p class="day-berm">10 in below berm</p><time class="day-time" datetime="2026-12-29T11:00:00-08:00">Lagoon high 11:00 AM</time><p class="open-water">open water 9:35 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Wednesday</p><p class="day-date">Dec 30</p><p class="day-height">14.11 ft</p><p class="day-berm">17 in below berm</p><time class="day-time" datetime="2026-12-30T11:38:00-08:00">Lagoon high 11:38 AM</time><p class="open-water">open water 10:13 AM</p></article><article class="day-tile level-green" role="listitem"><p class="day-name">Thursday</p><p class="day-date">Dec 31</p><p class="day-height">13.46 ft</p><p class="day-berm">25 in below berm</p><time class="day-time" datetime="2026-12-31T12:17:00-08:00">Lagoon high 12:17 PM</time><p class="open-water">open water 10:52 AM</p></article></div>
     
 <article class="card tide featured flood">
   <p class="when">Lagoon high Saturday, December 26 · 9:02 AM PST</p>
   <p class="fine open-water">open water 7:37 AM</p>
   <p class="actual">14.58 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">12 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:91.2%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status flood-label">Likely flooding on this rough scale.</p>
   <dl>
@@ -216,6 +230,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.67 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.02 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.43 ft, 8h of a 24h blend</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 5.4 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>12 in below berm</dd></div>
   </dl>
 </article>
 
@@ -224,6 +239,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 5:44 PM</p>
   <p class="actual">12.27 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">39 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:76.7%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status quiet">Below the flood flag.</p>
   <dl>
@@ -233,6 +249,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.76 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.16 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.28 ft, 18h of a 24h blend</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 7.7 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>39 in below berm</dd></div>
   </dl>
 </article>
 
@@ -241,6 +258,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 8:17 AM</p>
   <p class="actual">14.50 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">13 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:90.6%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status flood-label">Likely flooding on this rough scale.</p>
   <dl>
@@ -250,6 +268,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.93 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.54 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.54 ft</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 5.5 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>13 in below berm</dd></div>
   </dl>
 </article>
 
@@ -258,6 +277,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 6:48 PM</p>
   <p class="actual">11.12 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">53 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:69.5%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status quiet">Below the flood flag.</p>
   <dl>
@@ -267,6 +287,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>15.09 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+0.88 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +0.88 ft</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 8.9 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>53 in below berm</dd></div>
   </dl>
 </article>
 
@@ -275,6 +296,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 8:57 AM</p>
   <p class="actual">14.44 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">13 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:90.3%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status flood-label">Likely flooding on this rough scale.</p>
   <dl>
@@ -284,6 +306,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>15.08 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.09 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.09 ft</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 5.6 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>13 in below berm</dd></div>
   </dl>
 </article>
 
@@ -292,6 +315,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 7:59 PM</p>
   <p class="actual">11.00 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">55 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:68.7%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status quiet">Below the flood flag.</p>
   <dl>
@@ -301,6 +325,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.92 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.37 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.37 ft</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 9.0 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>55 in below berm</dd></div>
   </dl>
 </article>
 
@@ -309,6 +334,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 9:35 AM</p>
   <p class="actual">14.68 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">10 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:91.8%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status flood-label">Likely flooding on this rough scale.</p>
   <dl>
@@ -318,6 +344,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.61 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.32 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.32 ft</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 5.3 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>10 in below berm</dd></div>
   </dl>
 </article>
 
@@ -326,6 +353,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 9:20 PM</p>
   <p class="actual">10.57 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">60 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:66.1%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status quiet">Below the flood flag.</p>
   <dl>
@@ -335,6 +363,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.39 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+1.51 ft<span>Seattle non-IB +0.83 ft, ETSS non-IB +1.51 ft</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 9.4 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>60 in below berm</dd></div>
   </dl>
 </article>
 
@@ -343,6 +372,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 10:13 AM</p>
   <p class="actual">14.11 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">17 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:88.2%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status flood-label">Likely flooding on this rough scale.</p>
   <dl>
@@ -352,6 +382,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.26 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+0.83 ft<span>Seattle non-IB +0.83 ft, held steady (no ETSS)</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 5.9 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>17 in below berm</dd></div>
   </dl>
 </article>
 
@@ -360,6 +391,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 11:01 PM</p>
   <p class="actual">9.42 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">74 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:58.9%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status quiet">Below the flood flag.</p>
   <dl>
@@ -369,6 +401,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.14 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+0.83 ft<span>Seattle non-IB +0.83 ft, held steady (no ETSS)</span></dd></div>
     <div><dt>Piling steps</dt><dd>water below the lowest step (all 10 showing)</dd></div>
+    <div><dt>Berm</dt><dd>74 in below berm</dd></div>
   </dl>
 </article>
 
@@ -377,6 +410,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="fine open-water">open water 10:52 AM</p>
   <p class="actual">13.46 ft</p>
   <p class="actual-label">predicted actual height</p>
+  <p class="berm">25 in below berm</p>
   <div class="meter" aria-hidden="true"><span class="meter-fill" style="width:84.1%"></span><span class="meter-mark" style="left:87.5%"></span></div>
   <p class="status quiet">Below the flood flag.</p>
   <dl>
@@ -386,10 +420,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     <div><dt>Skagit River</dt><dd>0 in<span>14.07 ft · MVEW1 forecast</span></dd></div>
     <div><dt>Surge</dt><dd>+0.83 ft<span>Seattle non-IB +0.83 ft, held steady (no ETSS)</span></dd></div>
     <div><dt>Piling steps</dt><dd>about 6.5 of 10 steps showing</dd></div>
+    <div><dt>Berm</dt><dd>25 in below berm</dd></div>
   </dl>
 </article>
 
     <p class="fine">The mark on each bar is the 14.0 ft flood flag. The photographed floods were about 15.0 ft.</p>
+    <p class="fine">Inches below the berm use a crest of 15.55 ft MLLW.</p>
   </section>
 
   <section id="now">
@@ -579,6 +615,105 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   });
   if (document.visibilityState !== "hidden") start();
   setTimeout(check, 4000);
+})();
+</script>
+
+
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="berm-crest-ft"]');
+  var crest = meta ? Number(meta.getAttribute("content")) : NaN;
+
+  function nearestInch(inches) {
+    return inches >= 0 ? Math.floor(inches + 0.5) : -Math.floor(-inches + 0.5);
+  }
+
+  function phrase(inches) {
+    var rounded = nearestInch(inches);
+    if (rounded > 0) return rounded + " in below berm";
+    if (rounded < 0) return Math.abs(rounded) + " in above berm";
+    return "0 in below berm (at berm)";
+  }
+
+  function inchesFromHeight(actual) {
+    if (!isFinite(crest) || !isFinite(actual)) return null;
+    return (crest - actual) * 12;
+  }
+
+  function storedInches(tide) {
+    if (!tide) return null;
+    if (tide.inches_below_berm !== undefined && tide.inches_below_berm !== null && tide.inches_below_berm !== "") {
+      var stored = Number(tide.inches_below_berm);
+      return isFinite(stored) ? stored : null;
+    }
+    if (tide.predicted_actual_ft === undefined || tide.predicted_actual_ft === null || tide.predicted_actual_ft === "") {
+      return null;
+    }
+    return inchesFromHeight(Number(tide.predicted_actual_ft));
+  }
+
+  function fillCard(card, inches) {
+    if (inches === null || !isFinite(inches) || card.querySelector(".berm")) return;
+    var label = card.querySelector(".actual-label");
+    if (!label) return;
+    var line = document.createElement("p");
+    line.className = "berm";
+    line.textContent = phrase(inches);
+    label.parentNode.insertBefore(line, label.nextSibling);
+    var rows = card.querySelectorAll("dl div");
+    var last = rows.length ? rows[rows.length - 1] : null;
+    var lastLabel = last && last.querySelector("dt") ? last.querySelector("dt").textContent : "";
+    if (lastLabel === "Piling steps") {
+      var row = document.createElement("div");
+      var term = document.createElement("dt");
+      var detail = document.createElement("dd");
+      term.textContent = "Berm";
+      detail.textContent = phrase(inches);
+      row.appendChild(term);
+      row.appendChild(detail);
+      last.parentNode.appendChild(row);
+    }
+  }
+
+  function fillTilesFromHeights() {
+    document.querySelectorAll(".day-tile").forEach(function (tile) {
+      if (tile.querySelector(".day-berm")) return;
+      var height = tile.querySelector(".day-height");
+      var actual = height ? parseFloat(height.textContent) : NaN;
+      var inches = inchesFromHeight(actual);
+      if (inches === null) return;
+      var line = document.createElement("p");
+      line.className = "day-berm";
+      line.textContent = phrase(inches);
+      height.parentNode.insertBefore(line, height.nextSibling);
+    });
+  }
+
+  function fillCardsFromHeights() {
+    document.querySelectorAll("article.tide").forEach(function (card) {
+      var actualEl = card.querySelector(".actual");
+      var actual = actualEl ? parseFloat(actualEl.textContent) : NaN;
+      fillCard(card, inchesFromHeight(actual));
+    });
+  }
+
+  function fillFromLatest(payload) {
+    var tides = (payload && payload.tides) || [];
+    var cards = document.querySelectorAll("article.tide");
+    for (var i = 0; i < cards.length && i < tides.length; i++) {
+      fillCard(cards[i], storedInches(tides[i]));
+    }
+  }
+
+  fillTilesFromHeights();
+  fillCardsFromHeights();
+  fetch("latest.json?t=" + Date.now(), {
+    cache: "no-store",
+    headers: { "Accept": "application/json" }
+  }).then(function (response) {
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  }).then(fillFromLatest).catch(function () {});
 })();
 </script>
 
