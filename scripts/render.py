@@ -891,7 +891,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
 
   <section id="compare">
     <h2>Predicted and observed</h2>
-    <p>The pilings have {esc(cfg['pilings']['step_count'])} steps about a foot apart. The lowest step is about a {esc(fmt_ft(cfg['pilings']['feet_at_lowest_step'], 0))} tide, so 9 steps showing is about 11 ft and 5 steps showing is about 15 ft. Photograph the steps at a high tide and add a row to <code>observations.csv</code>.</p>
+    <p>The pilings have {esc(cfg['pilings']['step_count'])} steps about a foot apart. The lowest step is about a {esc(fmt_ft(cfg['pilings']['feet_at_lowest_step'], 1))} tide, so 9 steps showing is about {esc(fmt_ft(model.height_from_steps(9, cfg), 1))} and 5 steps showing is about {esc(fmt_ft(model.height_from_steps(5, cfg), 1))}. Photograph the steps at a high tide and add a row to <code>observations.csv</code>.</p>
     {observation_rows(context.get('observations') or [], context.get('history') or [], context.get('backtest'), cfg)}
     <p><a href="{esc(edit_url)}">Add a reading on GitHub</a>. Use Pacific time, for example <code>2026-10-21T15:10:00-07:00</code>. You can leave the height blank and enter only the steps still showing. Then run the “Daily forecast” workflow, or wait for the next morning, and the comparison will include it. Past forecasts are kept in <code>data/history.csv</code>.</p>
   </section>

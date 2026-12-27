@@ -143,8 +143,8 @@ def feet_per_step(cfg: dict) -> float:
 def steps_showing(height_ft: float, cfg: dict) -> float:
     """Estimated piling steps still above the water.
 
-    The lowest of 10 steps is about a 10 ft tide, and the steps are about
-    a foot apart, so an 11 ft tide leaves 9 steps showing and a 15 ft tide
+    The lowest of 10 steps is about a 10.4 ft tide, and the steps are about
+    a foot apart, so an 11.4 ft tide leaves 9 steps showing and a 15.4 ft tide
     leaves 5. Values above the step count mean the water is still below
     the lowest step. Negative values mean the water is above the top step.
     """

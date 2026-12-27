@@ -52,7 +52,7 @@
   },
   "pilings": {
     "step_count": 10,
-    "feet_at_lowest_step": 10.0,
+    "feet_at_lowest_step": 10.4,
     "inches_between_steps": 12.0
   },
   "berm": {

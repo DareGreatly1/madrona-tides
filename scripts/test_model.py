@@ -59,11 +59,16 @@ class FormulaTests(unittest.TestCase):
         self.assertEqual(inches, 0.0)
 
     def test_piling_scale(self):
-        self.assertAlmostEqual(model.steps_showing(10, self.cfg), 10)
-        self.assertAlmostEqual(model.steps_showing(11, self.cfg), 9)
-        self.assertAlmostEqual(model.steps_showing(15, self.cfg), 5)
-        self.assertAlmostEqual(model.height_from_steps(5, self.cfg), 15)
-        self.assertAlmostEqual(model.height_from_steps(9, self.cfg), 11)
+        self.assertAlmostEqual(self.cfg["pilings"]["feet_at_lowest_step"], 10.4)
+        self.assertAlmostEqual(model.steps_showing(10.4, self.cfg), 10)
+        self.assertAlmostEqual(model.steps_showing(11.4, self.cfg), 9)
+        self.assertAlmostEqual(model.steps_showing(15.4, self.cfg), 5)
+        self.assertAlmostEqual(model.height_from_steps(5, self.cfg), 15.4)
+        self.assertAlmostEqual(model.height_from_steps(9, self.cfg), 11.4)
+        self.assertAlmostEqual(model.steps_showing(10, self.cfg), 10.4)
+        self.assertAlmostEqual(model.steps_showing(15, self.cfg), 5.4)
+        self.assertAlmostEqual(self.cfg["flood"]["likely_flood_ft"], 14.0)
+        self.assertAlmostEqual(self.cfg["flood"]["photographed_flood_ft"], 15.0)
 
     def test_berm_crest_is_configurable(self):
         self.assertAlmostEqual(model.berm_crest_ft(self.cfg), 15.55)
