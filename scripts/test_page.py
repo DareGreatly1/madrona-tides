@@ -483,5 +483,75 @@ class BermDisplayTests(unittest.TestCase):
         self.assertIn("3 in above berm", page)
 
 
+class LearnedSummaryTests(unittest.TestCase):
+    def setUp(self):
+        pacific = ZoneInfo("America/Los_Angeles")
+        self.page = render.render_page({
+            "config": model.load_config(),
+            "generated_at": datetime(2026, 12, 27, 8, 0, tzinfo=pacific),
+            "station_name": "Coupeville",
+            "tides": [{
+                "time": datetime(2026, 12, 27, 8, 17, tzinfo=pacific),
+                "predicted_actual_ft": 14.16,
+                "predicted_tide_ft": 13.13,
+                "passed": False,
+            }],
+            "current": {},
+            "warnings": [],
+            "observations": [],
+            "history": [],
+            "backtest": None,
+        })
+
+    def test_black_summary_box_sits_above_the_forecast_cards(self):
+        self.assertIn('<section class="learned" id="learned">', self.page)
+        self.assertIn("What We Learned About Madrona Beach Tides and Lagoon Flooding", self.page)
+        self.assertLess(self.page.index("<h1>Actual high tide</h1>"), self.page.index('id="learned"'))
+        self.assertLess(self.page.index('id="learned"'), self.page.index('<section id="forecast">'))
+        self.assertLess(self.page.index('id="learned"'), self.page.index('class="day-row"'))
+        self.assertLess(self.page.index('id="learned"'), self.page.index('class="card tide'))
+
+    def test_black_summary_box_keeps_the_owner_approved_write_up(self):
+        self.assertIn(
+            "Over the past few weeks of matching piling photos, lagoon shed marks, and NOAA tide gauges against our forecast model, a clear picture has emerged of how water moves into the lagoon—and when real flooding starts.",
+            self.page,
+        )
+        self.assertIn("<strong>Normal high tides: delayed and about a foot lower</strong>", self.page)
+        self.assertIn("the lagoon peaks about <strong>85 minutes after</strong> the open-water high tide", self.page)
+        self.assertIn("finishes roughly <strong>1 foot lower</strong> than open water", self.page)
+        self.assertIn("open water peaked around 14.5 ft MLLW (12 inches below the top of the beach berm)", self.page)
+        self.assertIn("the lagoon peaked about 85 minutes later at roughly 13.4 ft MLLW—well below the surveyed downstairs floor at 16.0 ft MLLW.", self.page)
+        self.assertIn("<strong>When the berm tops: faster, higher flooding</strong>", self.page)
+        self.assertIn("the top of the berm sits at roughly <strong>15.55 ft MLLW</strong>", self.page)
+        self.assertIn("water no longer trickles in through the normal path—it spills straight over the crest into the lagoon.", self.page)
+        self.assertIn("close the gap toward the <strong>16.0 ft MLLW</strong> downstairs floor.", self.page)
+        self.assertIn("<strong>Examples of when the berm could be topped</strong>", self.page)
+        self.assertIn("<strong>A winter king tide plus moderate storm surge:</strong>", self.page)
+        self.assertIn("A ~13.6–14.0 ft astronomical high tide (common in late December and January)", self.page)
+        self.assertIn("puts open water at 15.4–16.0 ft MLLW—right at or over the berm.", self.page)
+        self.assertIn("<strong>A strong high tide plus a deep storm and westerly winds:</strong>", self.page)
+        self.assertIn("Even if the still-water level only reaches ~15.0–15.5 ft MLLW", self.page)
+        self.assertIn("push water over the 15.55 ft berm crest and rapidly add volume to the lagoon.", self.page)
+        self.assertIn("<strong>Back-to-back storm tides with high Skagit River flow:</strong>", self.page)
+        self.assertIn("any overtopping during the second peak leaves much less room before water reaches the house.", self.page)
+        self.assertEqual(self.page.count("<li><strong>"), 3)
+
+    def test_black_summary_box_uses_high_contrast_styling(self):
+        self.assertIn("background: #000000", self.page)
+        self.assertIn(".learned {", self.page)
+        self.assertIn("color: #f3f3f3", self.page)
+        self.assertIn(".learned h2 {", self.page)
+        self.assertIn("color: #ffffff", self.page)
+        self.assertIn(".learned strong {", self.page)
+        self.assertIn(".learned li {", self.page)
+        self.assertIn("border-radius: 14px", self.page)
+        self.assertIn("padding: 1.35rem 1.4rem 1.2rem", self.page)
+        cfg = model.load_config()
+        self.assertAlmostEqual(cfg["berm"]["crest_ft"], 15.55)
+        self.assertAlmostEqual(cfg["pilings"]["feet_at_lowest_step"], 10.4)
+        self.assertAlmostEqual(cfg["flood"]["likely_flood_ft"], 14.0)
+        self.assertAlmostEqual(cfg["flood"]["photographed_flood_ft"], 15.0)
+
+
 if __name__ == "__main__":
     unittest.main()
