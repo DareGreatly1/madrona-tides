@@ -66,6 +66,10 @@ class RefreshMarkupTests(unittest.TestCase):
         self.assertNotIn("NWS forecast grid for KNUW", self.page)
         self.assertNotIn("Open-Meteo forecast at the KNUW coordinates", self.page)
         self.assertIn("Potential flooding above 14 ft. Time Displayed is Lagoon High.", self.page)
+        self.assertAlmostEqual(cfg["pilings"]["feet_at_lowest_step"], 10.4)
+        self.assertIn("The lowest step is about a 10.4 ft tide", self.page)
+        self.assertIn("9 steps showing is about 11.4 ft", self.page)
+        self.assertIn("5 steps showing is about 15.4 ft", self.page)
         self.assertIn(
             'href="https://ronstrandin.blogspot.com/2023/03/recent-flooding-in-lagoon-at-madrona.html" target="_blank"',
             self.page,

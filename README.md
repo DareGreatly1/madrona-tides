@@ -64,7 +64,7 @@ The Skagit height for a future high tide is the [National Water Prediction Servi
 
 ### Flood flag
 
-Both photographed floods (15 Nov 2021, 3:02 PM, and 27 Dec 2022, 8:45 AM) left **5 of 10** piling steps showing. On the scale in the notes, the lowest step is about a 10 ft tide and the steps are about a foot apart, so 5 steps showing is **15 ft**.
+Both photographed floods (15 Nov 2021, 3:02 PM, and 27 Dec 2022, 8:45 AM) left **5 of 10** piling steps showing, which the owner recorded as **15.0 ft**. On the calibrated scale, the lowest step is about a 10.4 ft tide and the steps are about a foot apart, so 5 steps showing is **15.4 ft**.
 
 `likely_flood_ft` in `config.json` is **14.0 ft**: one foot below those photos, because the water was already over the berm and the formula only roughly fits. The flag is a highlight on this page, not a warning from any agency.
 
@@ -83,7 +83,7 @@ observed_at,steps_showing,actual_height_ft,notes
 
 - `observed_at` is Pacific time. Include the offset (`-07:00` in summer, `-08:00` in winter) so the comparison lands on the right high tide.
 - `steps_showing` is how many of the 10 steps are still above the water.
-- `actual_height_ft` can be left blank. The page then uses the owner's scale: height = 10 ft + (10 − steps) × 1 ft. You can also type the height yourself.
+- `actual_height_ft` can be left blank. The page then uses the owner's scale: height = 10.4 ft + (10 − steps) × 1 ft. You can also type the height yourself.
 - Commit the file to `main` (or use the edit link on the page), then run **Daily forecast** from the Actions tab. The next scheduled run will pick it up if you don't run it by hand.
 
 The comparison uses a hindcast for the two historical photos, and `data/history.csv` for any later reading. That log has one row per high tide per day: the predicted tide, pressure, wind, river height, each adjustment, and the predicted actual height.
