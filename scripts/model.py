@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,14 +127,42 @@ def blend_surge(
     return observed_non_ib_ft * (1.0 - weight) + forecast * weight
 
 
+def lagoon_high_time(open_water_high: datetime, cfg: dict) -> datetime:
+    """Lagoon peak: the Coupeville high plus lagoon_lag_minutes."""
+    minutes = int(cfg.get("lagoon_lag_minutes") or 0)
+    return open_water_high + timedelta(minutes=minutes)
+
+
+def input_evaluation_time(open_water_high: datetime, cfg: dict) -> datetime:
+    """Clock used for pressure, wind, river, and ETSS surge.
+
+    The astronomical NOAA tide stays the Coupeville high. When
+    evaluate_inputs_at is lagoon_high_time, those other inputs are read
+    at the lagoon peak instead of the open-water high.
+    """
+    mode = str(cfg.get("evaluate_inputs_at") or "open_water_high")
+    if mode == "lagoon_high_time":
+        return lagoon_high_time(open_water_high, cfg)
+    return open_water_high
+
+
+def height_offset_ft(cfg: dict) -> float:
+    """Calibration added to the live predicted actual height."""
+    raw = cfg.get("height_offset_ft", 0.0)
+    if raw in (None, ""):
+        return 0.0
+    return float(raw)
+
+
 def predicted_actual_ft(
     tide_ft: float,
     pressure_in: float,
     wind_in: float,
     river_in: float,
     surge_ft: float = 0.0,
+    offset_ft: float = 0.0,
 ) -> float:
-    return tide_ft + (pressure_in + wind_in + river_in) / 12.0 + surge_ft
+    return tide_ft + (pressure_in + wind_in + river_in) / 12.0 + surge_ft + offset_ft
 
 
 def feet_per_step(cfg: dict) -> float:
@@ -206,11 +235,13 @@ def apply_formula(
     river_ft: float,
     cfg: dict,
     surge_ft: float = 0.0,
+    apply_height_offset: bool = True,
 ) -> dict:
     pressure_in = pressure_adjustment_inches(pressure_mb, cfg)
     westerly, wind_in = wind_adjustment_inches(wind_mph, wind_dir_deg, cfg)
     above, river_in = river_adjustment_inches(river_ft, cfg)
-    actual = predicted_actual_ft(tide_ft, pressure_in, wind_in, river_in, surge_ft)
+    offset = height_offset_ft(cfg) if apply_height_offset else 0.0
+    actual = predicted_actual_ft(tide_ft, pressure_in, wind_in, river_in, surge_ft, offset)
     return {
         "predicted_tide_ft": tide_ft,
         "pressure_mb": pressure_mb,
@@ -224,6 +255,7 @@ def apply_formula(
         "river_above_baseline_ft": above,
         "river_adjust_in": river_in,
         "surge_ft": surge_ft,
+        "height_offset_ft": offset,
         "predicted_actual_ft": actual,
         "steps_showing_est": steps_showing(actual, cfg),
         "inches_below_berm": inches_below_berm(actual, cfg),

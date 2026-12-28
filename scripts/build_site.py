@@ -49,6 +49,7 @@ CSV_FIELDS = [
     "river_adjust_in",
     "surge_ft",
     "surge_source",
+    "height_offset_ft",
     "predicted_actual_ft",
     "steps_showing_est",
     "likely_flood",
@@ -510,7 +511,7 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
         )
     else:
         pressure_note += (
-            f" A high tide within two hours of an {short} ({station_id}) observation "
+            f" A lagoon high within two hours of an {short} ({station_id}) observation "
             "uses that observed sea-level pressure."
         )
 
@@ -572,9 +573,11 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
         if when < start or when > end:
             continue
         predicted = float(row["v"])
-        speed_hit = fetchers.value_covering(speeds, when)
-        direction_hit = fetchers.value_covering(directions, when)
-        gust_hit = fetchers.value_covering(gusts, when)
+        lagoon_when = model.lagoon_high_time(when, cfg)
+        input_when = model.input_evaluation_time(when, cfg)
+        speed_hit = fetchers.value_covering(speeds, input_when)
+        direction_hit = fetchers.value_covering(directions, input_when)
+        gust_hit = fetchers.value_covering(gusts, input_when)
         wind_mph = None if speed_hit is None else speed_hit[2]
         wind_dir = None if direction_hit is None else direction_hit[2]
         if wind_mph is not None and wind_mph < 0.5:
@@ -582,7 +585,7 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
         gust_mph = None if gust_hit is None else gust_hit[2]
 
         pressure_mb, pressure_source = pressure_for_tide(
-            when,
+            input_when,
             observations,
             pressure_points,
             reference_mb,
@@ -595,31 +598,33 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
         river_ft = None
         river_source = ""
         river_time = None
-        if river_forecast and river_forecast[0]["time"] <= when <= river_forecast[-1]["time"]:
-            hit = fetchers.interpolate_stage(river_forecast, when)
+        if river_forecast and river_forecast[0]["time"] <= input_when <= river_forecast[-1]["time"]:
+            hit = fetchers.interpolate_stage(river_forecast, input_when)
             if hit is not None:
                 river_ft = hit["stage_ft"]
                 river_source = f"{cfg['river']['nws_lid']} forecast"
-                river_time = when
+                river_time = input_when
         elif usgs_stage is not None:
             river_ft = usgs_stage[1]
             river_source = current_source
             river_time = usgs_stage[0]
-            if when >= now:
+            if input_when >= now:
                 used_current_river = True
 
-        surge_ft, surge_source = surge_for_tide(when, pressure_mb, surge, cfg)
+        # ETSS is interpolated at the same input clock. surge_for_tide still
+        # strips the inverse barometer with this tide's pressure so pressure
+        # is counted once.
+        surge_ft, surge_source = surge_for_tide(input_when, pressure_mb, surge, cfg)
         incomplete = pressure_mb is None or wind_mph is None or wind_dir is None or river_ft is None
         result = {}
         if not incomplete:
             result = model.apply_formula(
                 predicted, pressure_mb, wind_mph, wind_dir, river_ft, cfg, surge_ft=surge_ft,
             )
-        lag_minutes = int(cfg.get("lagoon_lag_minutes") or 0)
-        lagoon_when = when + timedelta(minutes=lag_minutes)
         tides.append({
             "time": when,
             "lagoon_time": lagoon_when,
+            "inputs_evaluated_at": input_when,
             "passed": lagoon_when < now,
             "incomplete": incomplete,
             "predicted_tide_ft": predicted,
@@ -639,6 +644,7 @@ def build_tides(cfg: dict, now: datetime) -> tuple[list[dict], dict, list[str]]:
             "river_adjust_in": result.get("river_adjust_in"),
             "surge_ft": None if not cfg.get("surge_enabled") else surge_ft,
             "surge_source": "" if not cfg.get("surge_enabled") else surge_source,
+            "height_offset_ft": result.get("height_offset_ft"),
             "predicted_actual_ft": result.get("predicted_actual_ft"),
             "steps_showing": result.get("steps_showing_est"),
             "inches_below_berm": result.get("inches_below_berm"),
@@ -693,6 +699,7 @@ def tide_record(tide: dict, generated: datetime, run_date: str, threshold: float
         "run_date": run_date,
         "high_tide_time": tide["time"].isoformat(),
         "lagoon_high_time": (tide.get("lagoon_time") or tide["time"]).isoformat(),
+        "inputs_evaluated_at": (tide.get("inputs_evaluated_at") or tide.get("lagoon_time") or tide["time"]).isoformat(),
         "predicted_tide_ft": num(tide["predicted_tide_ft"]),
         "pressure_mb": num(tide["pressure_mb"]),
         "pressure_source": tide["pressure_source"],
@@ -710,6 +717,7 @@ def tide_record(tide: dict, generated: datetime, run_date: str, threshold: float
         "river_adjust_in": num(tide["river_adjust_in"]),
         "surge_ft": num(tide.get("surge_ft")),
         "surge_source": tide.get("surge_source") or "",
+        "height_offset_ft": num(tide.get("height_offset_ft")),
         "predicted_actual_ft": num(tide["predicted_actual_ft"]),
         "steps_showing_est": num(tide["steps_showing"]),
         "inches_below_berm": num(tide.get("inches_below_berm")),
@@ -734,6 +742,9 @@ def main() -> None:
         "generated_at": now.isoformat(),
         "run_date": run_date,
         "station_name": current.get("station_name"),
+        "evaluate_inputs_at": cfg.get("evaluate_inputs_at") or "open_water_high",
+        "height_offset_ft": model.height_offset_ft(cfg),
+        "lagoon_lag_minutes": int(cfg.get("lagoon_lag_minutes") or 0),
         "flood_threshold_ft": cfg["flood"]["likely_flood_ft"],
         "conditions": serializable_conditions(current),
         "warnings": warnings,
@@ -746,6 +757,9 @@ def main() -> None:
         "generated_at": now.isoformat(),
         "run_date": run_date,
         "station_name": current.get("station_name"),
+        "evaluate_inputs_at": cfg.get("evaluate_inputs_at") or "open_water_high",
+        "height_offset_ft": model.height_offset_ft(cfg),
+        "lagoon_lag_minutes": int(cfg.get("lagoon_lag_minutes") or 0),
         "warnings": warnings,
         "conditions": serializable_conditions(current),
         "tides": records,
