@@ -463,6 +463,7 @@ def tide_card(tide: dict, cfg: dict, featured: bool = False) -> str:
     <div><dt>Westerly wind</dt><dd>{esc(fmt_in(tide.get('wind_adjust_in')))}<span>{wind_detail}</span></dd></div>
     <div><dt>Skagit River</dt><dd>{esc(fmt_in(tide.get('river_adjust_in')))}<span>{river_detail}</span></dd></div>
     {'' if not cfg.get('surge_enabled') else f'<div><dt>Surge</dt><dd>{esc(fmt_signed_ft(tide.get("surge_ft")))}<span>{esc(tide.get("surge_source") or "")}</span></dd></div>'}
+    {'' if not tide.get('height_offset_ft') else f'<div><dt>Calibration</dt><dd>{esc(fmt_signed_ft(tide.get("height_offset_ft")))}<span>Applied to the predicted actual height after the other terms.</span></dd></div>'}
     <div><dt>Piling steps</dt><dd>{esc(steps_phrase(tide.get('steps_showing'), cfg))}</dd></div>
     <div><dt>Berm</dt><dd>{esc(model.berm_phrase(tide_berm_inches(tide, cfg)))}</dd></div>
   </dl>
@@ -494,11 +495,11 @@ def backtest_section(backtest: dict | None, cfg: dict) -> str:
         retrieved = event["retrieved"]
         owner_now = model.apply_formula(
             owner["predicted_tide_ft"], owner["pressure_mb"], owner["wind_mph"],
-            owner["wind_dir_deg"], owner["river_ft"], cfg,
+            owner["wind_dir_deg"], owner["river_ft"], cfg, apply_height_offset=False,
         )
         retrieved_now = model.apply_formula(
             retrieved["predicted_tide_ft"], retrieved["pressure_mb"], retrieved["wind_mph"],
-            retrieved["wind_dir_deg"], retrieved["river_ft"], cfg,
+            retrieved["wind_dir_deg"], retrieved["river_ft"], cfg, apply_height_offset=False,
         )
         observed = event["observed_height_ft"]
         cards.append(f"""
@@ -558,7 +559,7 @@ def observation_rows(observations: list[dict], history: list[dict], backtest: di
             retrieved = matched_event["retrieved"]
             result = model.apply_formula(
                 retrieved["predicted_tide_ft"], retrieved["pressure_mb"], retrieved["wind_mph"],
-                retrieved["wind_dir_deg"], retrieved["river_ft"], cfg,
+                retrieved["wind_dir_deg"], retrieved["river_ft"], cfg, apply_height_offset=False,
             )
             predicted = result["predicted_actual_ft"]
             obs = cfg["weather"]["observation"]
@@ -654,6 +655,9 @@ def render_page(context: dict) -> str:
     per_foot = cfg["river"]["inches_per_foot_above_baseline"]
     baseline = cfg["river"]["baseline_ft"]
     flood_stage = cfg["river"]["flood_stage_ft"]
+    offset_ft = model.height_offset_ft(cfg)
+    inputs_at = str(cfg.get("evaluate_inputs_at") or "open_water_high")
+    lag_minutes = int(cfg.get("lagoon_lag_minutes") or 0)
 
     forecast = cfg["weather"]["forecast"]
     observation = cfg["weather"]["observation"]
@@ -962,10 +966,13 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
     <h2>How the estimate is made</h2>
     <p>The working hypothesis, with the numbers currently in <code>config.json</code>:</p>
     <ul>
-      <li>Start with the NOAA predicted high tide at station {esc(cfg['tide']['station_id'])} ({esc(station)}), datum MLLW, in feet.</li>
+      <li>Start with the NOAA predicted high tide at station {esc(cfg['tide']['station_id'])} ({esc(station)}), datum MLLW, in feet. That astronomical tide stays the Coupeville open-water high.</li>
+      {'<li>Pressure, westerly wind, Skagit River, and ETSS storm surge are read at the lagoon high, ' + esc(str(lag_minutes)) + ' minutes after the open-water high. The page still shows both clocks.</li>' if inputs_at == 'lagoon_high_time' and lag_minutes else '<li>Pressure, westerly wind, Skagit River, and ETSS storm surge are read at the open-water high.</li>'}
       <li>Pressure. Add {esc(per_mb)} inches of water for every millibar that sea-level pressure is below {esc(reference)} mb, and subtract the same amount when pressure is higher.</li>
       <li>Westerly wind. Add {esc(per_10)} inches for every 10 mph of the westerly component in the forecast at {esc(forecast['label'])} ({esc(forecast['address'])}). Direction is where the wind comes from. Due west counts in full. Southwest or northwest counts only the part that is from the west. South, east, and southeast count as zero and are not subtracted. Sustained wind is used. Gusts are shown and not added. The forecast wind is the National Weather Service grid for that address. If that grid has no wind, the hourly forecast at the same point is used. If that is also empty, the {esc(observation['short_label'])} grid is used and the page says so.</li>
       <li>Skagit River. Add {esc(per_foot)} inches for every foot the Mount Vernon gauge is above {esc(f'{baseline:.0f}')} ft. At or below {esc(f'{baseline:.0f}')} ft the river term is zero. Flood stage on that gauge is {esc(f'{flood_stage:.0f}')} ft. A future high tide uses the National Water Prediction Service forecast for {esc(cfg['river']['nws_lid'])} when it covers that time, and the current USGS reading otherwise.</li>
+      {'<li>Storm surge. The live Seattle residual and the ETSS forecast both have the inverse-barometer pressure part removed, using the pressure already chosen for that lagoon high, so atmospheric pressure is counted once. The live non-IB surge then blends toward the ETSS non-IB value over 24 hours.</li>' if cfg.get('surge_enabled') else ''}
+      {'' if not offset_ft else f'<li>Calibration. Add {esc(fmt_signed_ft(offset_ft))} to the predicted actual height. Piling steps, inches below the berm, and the flood flag all use that adjusted height.</li>'}
     </ul>
     <p>{esc(cfg['flood']['basis'])}</p>
     <p>Change the coefficients in <code>config.json</code> and run the daily workflow again. The page and the flood comparison both use that file.</p>

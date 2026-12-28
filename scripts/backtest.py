@@ -145,6 +145,7 @@ def build_event(event: dict, cfg: dict) -> dict:
         owner["wind_dir_deg"],
         owner["river_ft"],
         cfg,
+        apply_height_offset=False,
     )
     retrieved_formula = model.apply_formula(
         high["predicted_tide_ft"],
@@ -153,6 +154,7 @@ def build_event(event: dict, cfg: dict) -> dict:
         weather["wind_dir_deg"],
         stage["value"],
         cfg,
+        apply_height_offset=False,
     )
     observed = event["observed_height_ft"]
     return {

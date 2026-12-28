@@ -4,6 +4,8 @@
   "timezone": "America/Los_Angeles",
   "forecast_days": 5,
   "lagoon_lag_minutes": 85,
+  "evaluate_inputs_at": "lagoon_high_time",
+  "height_offset_ft": -0.3,
   "repository": "DareGreatly1/madrona-tides",
   "tide": {
     "station_id": "9447929",
