@@ -250,22 +250,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   <p class="lede"><a href="https://ronstrandin.blogspot.com/2023/03/recent-flooding-in-lagoon-at-madrona.html" target="_blank" rel="noopener noreferrer">Background: Madrona Beach Storm Surge Flooding (blog)</a></p>
   
   
-  
-  <section class="learned" id="learned">
-    <h2>What We Learned About Madrona Beach Tides and Lagoon Flooding</h2>
-    <p>Over the past few weeks of matching piling photos, lagoon shed marks, and NOAA tide gauges against our forecast model, a clear picture has emerged of how water moves into the lagoon—and when real flooding starts.</p>
-    <p><strong>Normal high tides: delayed and about a foot lower</strong></p>
-    <p>On a typical high tide, water enters the lagoon slowly enough that the lagoon peaks about <strong>85 minutes after</strong> the open-water high tide and finishes roughly <strong>1 foot lower</strong> than open water. For example, on December 26, open water peaked around 14.5 ft MLLW (12 inches below the top of the beach berm), while the lagoon peaked about 85 minutes later at roughly 13.4 ft MLLW—well below the surveyed downstairs floor at 16.0 ft MLLW.</p>
-    <p><strong>When the berm tops: faster, higher flooding</strong></p>
-    <p>That natural 1-foot cushion depends on the beach berm holding back the open water. From our December 26 measurement, the top of the berm sits at roughly <strong>15.55 ft MLLW</strong>. Once open water rises over the berm, water no longer trickles in through the normal path—it spills straight over the crest into the lagoon. That lets the lagoon fill much faster and climb higher than the usual ~1-foot dampened peak, which is when water can quickly close the gap toward the <strong>16.0 ft MLLW</strong> downstairs floor.</p>
-    <p><strong>Examples of when the berm could be topped</strong></p>
-    <ul>
-      <li><strong>A winter king tide plus moderate storm surge:</strong> A ~13.6–14.0 ft astronomical high tide (common in late December and January) paired with 1.8–2.0 ft of storm surge from a Puget Sound low-pressure system puts open water at 15.4–16.0 ft MLLW—right at or over the berm.</li>
-      <li><strong>A strong high tide plus a deep storm and westerly winds:</strong> Even if the still-water level only reaches ~15.0–15.5 ft MLLW during a deep low-pressure system, strong onshore westerly winds and wave run-up can push water over the 15.55 ft berm crest and rapidly add volume to the lagoon.</li>
-      <li><strong>Back-to-back storm tides with high Skagit River flow:</strong> When heavy Skagit River runoff is already lifting local water levels and consecutive high tides keep the lagoon from fully draining between cycles, any overtopping during the second peak leaves much less room before water reaches the house.</li>
-    </ul>
-  </section>
-
   <section id="forecast">
     <h2>High tides</h2>
     <div class="day-row" role="list" aria-label="Highest predicted tide each day"><article class="day-tile level-red flood" role="listitem"><p class="day-name">Monday</p><p class="day-date">Dec 28</p><p class="day-height">14.44 ft</p><p class="day-berm">13 in below berm</p><time class="day-time" datetime="2026-12-28T10:22:00-08:00">Lagoon high 10:22 AM</time><p class="open-water">open water 8:57 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Tuesday</p><p class="day-date">Dec 29</p><p class="day-height">14.38 ft</p><p class="day-berm">14 in below berm</p><time class="day-time" datetime="2026-12-29T11:00:00-08:00">Lagoon high 11:00 AM</time><p class="open-water">open water 9:35 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Wednesday</p><p class="day-date">Dec 30</p><p class="day-height">14.34 ft</p><p class="day-berm">15 in below berm</p><time class="day-time" datetime="2026-12-30T11:38:00-08:00">Lagoon high 11:38 AM</time><p class="open-water">open water 10:13 AM</p></article><article class="day-tile level-red flood" role="listitem"><p class="day-name">Thursday</p><p class="day-date">Dec 31</p><p class="day-height">14.06 ft</p><p class="day-berm">18 in below berm</p><time class="day-time" datetime="2026-12-31T12:17:00-08:00">Lagoon high 12:17 PM</time><p class="open-water">open water 10:52 AM</p></article><article class="day-tile level-yellow" role="listitem"><p class="day-name">Friday</p><p class="day-date">Jan 1</p><p class="day-height">13.57 ft</p><p class="day-berm">24 in below berm</p><time class="day-time" datetime="2027-01-01T12:54:00-08:00">Lagoon high 12:54 PM</time><p class="open-water">open water 11:29 AM</p></article><article class="day-tile level-green" role="listitem"><p class="day-name">Saturday</p><p class="day-date">Jan 2</p><p class="day-height">12.62 ft</p><p class="day-berm">35 in below berm</p><time class="day-time" datetime="2027-01-02T13:37:00-08:00">Lagoon high 1:37 PM</time><p class="open-water">open water 12:12 PM</p></article></div>
@@ -593,6 +577,21 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     </ul>
     <p>Both photographed floods left 5 of 10 piling steps showing, which the owner&#x27;s scale reads as 15.0 ft. Likely flooding is flagged at 14.0 ft, one foot below that photographed height, because the water was already over the berm in those photos and this formula is only a rough fit.</p>
     <p>Change the coefficients in <code>config.json</code> and run the daily workflow again. The page and the flood comparison both use that file.</p>
+  </section>
+
+  <section class="learned" id="learned">
+    <h2>What We Learned About Madrona Beach Tides and Lagoon Flooding</h2>
+    <p>Over the past few weeks of matching piling photos, lagoon shed marks, and NOAA tide gauges against our forecast model, a clear picture has emerged of how water moves into the lagoon—and when real flooding starts.</p>
+    <p><strong>Normal high tides: delayed and about a foot lower</strong></p>
+    <p>On a typical high tide, water enters the lagoon slowly enough that the lagoon peaks about <strong>85 minutes after</strong> the open-water high tide and finishes roughly <strong>1 foot lower</strong> than open water. For example, on December 26, open water peaked around 14.5 ft MLLW (12 inches below the top of the beach berm), while the lagoon peaked about 85 minutes later at roughly 13.4 ft MLLW—well below the surveyed downstairs floor at 16.0 ft MLLW.</p>
+    <p><strong>When the berm tops: faster, higher flooding</strong></p>
+    <p>That natural 1-foot cushion depends on the beach berm holding back the open water. From our December 26 measurement, the top of the berm sits at roughly <strong>15.55 ft MLLW</strong>. Once open water rises over the berm, water no longer trickles in through the normal path—it spills straight over the crest into the lagoon. That lets the lagoon fill much faster and climb higher than the usual ~1-foot dampened peak, which is when water can quickly close the gap toward the <strong>16.0 ft MLLW</strong> downstairs floor.</p>
+    <p><strong>Examples of when the berm could be topped</strong></p>
+    <ul>
+      <li><strong>A winter king tide plus moderate storm surge:</strong> A ~13.6–14.0 ft astronomical high tide (common in late December and January) paired with 1.8–2.0 ft of storm surge from a Puget Sound low-pressure system puts open water at 15.4–16.0 ft MLLW—right at or over the berm.</li>
+      <li><strong>A strong high tide plus a deep storm and westerly winds:</strong> Even if the still-water level only reaches ~15.0–15.5 ft MLLW during a deep low-pressure system, strong onshore westerly winds and wave run-up can push water over the 15.55 ft berm crest and rapidly add volume to the lagoon.</li>
+      <li><strong>Back-to-back storm tides with high Skagit River flow:</strong> When heavy Skagit River runoff is already lifting local water levels and consecutive high tides keep the lagoon from fully draining between cycles, any overtopping during the second peak leaves much less room before water reaches the house.</li>
+    </ul>
   </section>
 
   <section id="sources">
