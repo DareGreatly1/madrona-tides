@@ -935,7 +935,6 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
   <p class="lede"><a href="https://ronstrandin.blogspot.com/2023/03/recent-flooding-in-lagoon-at-madrona.html" target="_blank" rel="noopener noreferrer">Background: Madrona Beach Storm Surge Flooding (blog)</a></p>
   {f'<p class="fine" id="pressure-note">{esc(current.get("pressure_alert"))}</p>' if current.get("pressure_alert") else ""}
   {f'<p class="fine" id="surge-note">{esc(current.get("surge_alert"))}</p>' if current.get("surge_alert") else ""}
-  {learned_callout()}
   <section id="forecast">
     <h2>High tides</h2>
     {day_row(tides, flood_ft, int(cfg.get("lagoon_lag_minutes") or 0), cfg)}
@@ -977,7 +976,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; f
     <p>{esc(cfg['flood']['basis'])}</p>
     <p>Change the coefficients in <code>config.json</code> and run the daily workflow again. The page and the flood comparison both use that file.</p>
   </section>
-
+  {learned_callout()}
   <section id="sources">
     <h2>Sources</h2>
     <ul>

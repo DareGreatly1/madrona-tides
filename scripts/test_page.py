@@ -508,13 +508,17 @@ class LearnedSummaryTests(unittest.TestCase):
             "backtest": None,
         })
 
-    def test_black_summary_box_sits_above_the_forecast_cards(self):
+    def test_black_summary_box_sits_below_how_the_estimate_is_made(self):
         self.assertIn('<section class="learned" id="learned">', self.page)
         self.assertIn("What We Learned About Madrona Beach Tides and Lagoon Flooding", self.page)
-        self.assertLess(self.page.index("<h1>Actual high tide</h1>"), self.page.index('id="learned"'))
-        self.assertLess(self.page.index('id="learned"'), self.page.index('<section id="forecast">'))
-        self.assertLess(self.page.index('id="learned"'), self.page.index('class="day-row"'))
-        self.assertLess(self.page.index('id="learned"'), self.page.index('class="card tide'))
+        self.assertLess(self.page.index('<section id="forecast">'), self.page.index('id="learned"'))
+        self.assertLess(self.page.index('class="day-row"'), self.page.index('id="learned"'))
+        self.assertLess(self.page.index('class="card tide'), self.page.index('id="learned"'))
+        self.assertLess(self.page.index('<section id="method">'), self.page.index('id="learned"'))
+        self.assertLess(self.page.index("How the estimate is made"), self.page.index('id="learned"'))
+        self.assertLess(self.page.index('id="learned"'), self.page.index('<section id="sources">'))
+        method_end = self.page.index("</section>", self.page.index('<section id="method">'))
+        self.assertLess(method_end, self.page.index('id="learned"'))
 
     def test_black_summary_box_keeps_the_owner_approved_write_up(self):
         self.assertIn(
